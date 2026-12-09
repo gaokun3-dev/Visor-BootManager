@@ -11,6 +11,7 @@
 #include <efi.h>
 #include <efilib.h>
 #include "gaokun3.h"
+#include "efi_helpers.h"
 
 /* Calls mirrored from ButtonsDxe (BIOS 2.16, 5bd181db-...): PwrOn function at
  * 0x18 reads RESIN (vol-down) with (0, 1); PmicGpio function at 0x38 reads the
@@ -24,10 +25,14 @@ int gaokun3_volume_held(void) {
     UINT8 *pwron = NULL, *gpio = NULL;
     BOOLEAN resin = 0;
     UINT8 level = 1;
+    EFI_STATUS s1 = EFI_NOT_FOUND, s2 = EFI_NOT_FOUND;
     if (!EFI_ERROR(BS->LocateProtocol(&pmic_pwron_guid, NULL, (void **)&pwron)) && pwron)
-        (*(pon_read_fn *)(pwron + 0x18))(0, 1, &resin);
+        s1 = (*(pon_read_fn *)(pwron + 0x18))(0, 1, &resin);
     if (!EFI_ERROR(BS->LocateProtocol(&pmic_gpio_guid, NULL, (void **)&gpio)) && gpio)
-        (*(gpio_read_fn *)(gpio + 0x38))(1, 5, 0, &level);
+        s2 = (*(gpio_read_fn *)(gpio + 0x38))(1, 5, 0, &level);
+    CHAR16 m[96];
+    SPrint(m, sizeof(m), L"gaokun3: vol-down %d (%r), vol-up level %d (%r)", (int)resin, s1, (int)level, s2);
+    efi_log(m);
     return resin || level != 1;
 }
 
