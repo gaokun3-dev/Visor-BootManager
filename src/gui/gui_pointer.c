@@ -182,10 +182,24 @@ int poll_pointer(gui_state_t *state, int *menu_redraw) {
          * instead of EFI_NOT_READY, so a repeated state also ends the drain. */
         static EFI_ABSOLUTE_POINTER_STATE last;
         static int have_last;
+        static UINT64 prev_poll;
+        UINT64 now = efi_get_tick();
+        if (prev_poll && now - prev_poll > 40) {
+            CHAR16 m[64];
+            SPrint(m, sizeof(m), L"touchdbg: t=%ld poll gap %ld ms", now, now - prev_poll);
+            efi_log_deferred(m);
+        }
+        prev_poll = now;
         while (!EFI_ERROR(ap->GetState(ap, &st)) && ap->Mode) {
             if (have_last && st.CurrentX == last.CurrentX && st.CurrentY == last.CurrentY &&
                 st.ActiveButtons == last.ActiveButtons)
                 break;
+            {
+                CHAR16 m[96];
+                SPrint(m, sizeof(m), L"touchdbg: t=%ld x=%ld y=%ld btn=%x was_down=%d",
+                       now, st.CurrentX, st.CurrentY, st.ActiveButtons, state->absolute_down);
+                efi_log_deferred(m);
+            }
             last = st;
             have_last = 1;
             UINT64 minx = ap->Mode->AbsoluteMinX, maxx = ap->Mode->AbsoluteMaxX;
@@ -200,6 +214,7 @@ int poll_pointer(gui_state_t *state, int *menu_redraw) {
                 x = state->cursor_x;
                 y = state->cursor_y;
                 clicked = 1;
+                efi_log_deferred(L"touchdbg: click");
             }
             state->absolute_down = down;
         }
