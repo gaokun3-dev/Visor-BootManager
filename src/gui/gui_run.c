@@ -1,5 +1,6 @@
 /* gui_run.c - the menu event loop, password prompt and teardown */
 #include "gui_internal.h"
+#include "gaokun3.h"
 
 static void wipe16(CHAR16 *s, UINTN n) {
     volatile CHAR16 *p = (volatile CHAR16*)s;
@@ -40,6 +41,28 @@ static void move_menu_focus(gui_state_t *state, UINT16 scan) {
     } else if (!toward_power) {
         state->focus = FOCUS_ENTRIES;
     }
+}
+
+/* Up and Down walk every target in one ring - entries, then the power
+ * actions - so a device with only two volume keys can reach all of them. */
+static void step_menu_focus(gui_state_t *state, int dir) {
+    UINTN last = state->power_icons ? POWER_HELP - 1 : POWER_ACTION_COUNT - 1;
+    if (state->focus == FOCUS_ENTRIES && state->entry_count) {
+        if (dir > 0 && state->selected + 1 < state->entry_count)
+            state->selected++;
+        else if (dir < 0 && state->selected > 0)
+            state->selected--;
+        else
+            focus_power_action(state, dir > 0 ? 0 : last);
+        return;
+    }
+    if (state->focus == FOCUS_POWER) {
+        if (dir > 0 && state->power_sel < last) { state->power_sel++; return; }
+        if (dir < 0 && state->power_sel > 0)    { state->power_sel--; return; }
+    }
+    state->focus = FOCUS_ENTRIES;
+    if (state->entry_count)
+        state->selected = dir > 0 ? 0 : state->entry_count - 1;
 }
 
 boot_entry_t* gui_run(gui_state_t *state) {
@@ -210,6 +233,10 @@ boot_entry_t* gui_run(gui_state_t *state) {
         status = ST->ConIn->ReadKeyStroke(ST->ConIn, &key);
         if (!EFI_ERROR(status)) {
             state->ss_last_input_ms = efi_get_tick();
+            if (key.ScanCode == GAOKUN3_SCAN_POWER) {
+                key.ScanCode = 0;
+                key.UnicodeChar = 0x0D;
+            }
 
             if (state->timeout_active) { state->timeout_active = 0; need_redraw = 1; full_redraw = 1; }
 
@@ -372,9 +399,12 @@ boot_entry_t* gui_run(gui_state_t *state) {
                 switch (key.ScanCode) {
                     case SCAN_LEFT:
                     case SCAN_RIGHT:
+                        move_menu_focus(state, key.ScanCode);
+                        need_redraw = 1;
+                        break;
                     case SCAN_UP:
                     case SCAN_DOWN:
-                        move_menu_focus(state, key.ScanCode);
+                        step_menu_focus(state, key.ScanCode == SCAN_DOWN ? 1 : -1);
                         need_redraw = 1;
                         break;
                     case 0x17:

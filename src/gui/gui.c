@@ -1,4 +1,5 @@
 /* gui.c - framebuffer setup, mode selection and presentation */
+#include "gaokun3.h"
 #include "gui_internal.h"
 
 static void blit_rows(gui_state_t *state, INTN y, INTN h) {
@@ -338,7 +339,8 @@ EFI_STATUS gui_init(gui_state_t *state) {
             state->spp = sp;
             state->has_pointer = 1;
         }
-        if (!EFI_ERROR(BS->LocateProtocol(&apg, NULL, (void**)&ap)) && ap) {
+        ap = gaokun3_touch_open();
+        if (ap || (!EFI_ERROR(BS->LocateProtocol(&apg, NULL, (void**)&ap)) && ap)) {
             ap->Reset(ap, FALSE);
             state->app = ap;
             state->has_pointer = 1;

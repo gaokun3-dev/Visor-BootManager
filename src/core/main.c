@@ -1,4 +1,5 @@
 /* main.c - entry point: EFI app init, boot menu and boot path dispatch */
+#include "gaokun3.h"
 #include <efi.h>
 #include <efilib.h>
 #include "gui.h"
@@ -109,6 +110,7 @@ static int autoboot_key_matches(const config_t *config,
 
 static int autoboot_menu_requested(const config_t *config) {
     EFI_INPUT_KEY key;
+    if (gaokun3_volume_held()) return 1;
     while (!EFI_ERROR(ST->ConIn->ReadKeyStroke(ST->ConIn, &key))) {
         if (autoboot_key_matches(config, &key)) return 1;
     }
