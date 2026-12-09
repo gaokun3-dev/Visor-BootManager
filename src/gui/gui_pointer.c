@@ -178,7 +178,16 @@ int poll_pointer(gui_state_t *state, int *menu_redraw) {
     if (state->app) {
         EFI_ABSOLUTE_POINTER_PROTOCOL *ap = state->app;
         EFI_ABSOLUTE_POINTER_STATE st;
+        /* Some panels (gaokun3) answer EFI_SUCCESS with the last report
+         * instead of EFI_NOT_READY, so a repeated state also ends the drain. */
+        static EFI_ABSOLUTE_POINTER_STATE last;
+        static int have_last;
         while (!EFI_ERROR(ap->GetState(ap, &st)) && ap->Mode) {
+            if (have_last && st.CurrentX == last.CurrentX && st.CurrentY == last.CurrentY &&
+                st.ActiveButtons == last.ActiveButtons)
+                break;
+            last = st;
+            have_last = 1;
             UINT64 minx = ap->Mode->AbsoluteMinX, maxx = ap->Mode->AbsoluteMaxX;
             UINT64 miny = ap->Mode->AbsoluteMinY, maxy = ap->Mode->AbsoluteMaxY;
             if (maxx > minx)
