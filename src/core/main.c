@@ -592,6 +592,7 @@ static CHAR16* text_prompt_password(CHAR16 *label) {
         loader_pick = loader_apply_overrides(&config, config.entries,
                                              config.entry_count, &config.timeout);
         if (loader_pick != (UINTN)-1) config.default_entry = loader_pick;
+        if (config.force_menu) force_menu = 1;
     } else {
         efi_log(L"main: loader_vars=0 in config - not exporting Loader* variables");
     }

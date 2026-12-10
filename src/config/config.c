@@ -91,6 +91,7 @@ EFI_STATUS config_parse(config_t *config) {
 
     config->timeout = 5;
     config->timeout_set = 0;
+    config->force_menu = 0;
     config->default_entry = 0;
     config->quiet = 0;
     config->text_menu = 0;

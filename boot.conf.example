@@ -56,6 +56,8 @@ default=0
 # several exist, boot the remembered/default entry (the one default=/remember_last
 # would have preselected) - all without drawing a menu. Press the autoboot_key during
 # power-on to interrupt and show the menu. 0 = always show the menu (default).
+# With loader_vars=1, LoaderConfigTimeout (unless timeout= is set above) and
+# LoaderConfigTimeoutOneShot override this for the boot they apply to.
 autoboot=0
 
 # Key that interrupts autoboot and opens the menu: V (default), any, one printable
@@ -770,18 +772,26 @@ background=\EFI\visor\backgrounds\default.png
 #   * exports LoaderEntries (the ordered list of menu entry identifiers, in
 #     on-screen order) and, just before handing off, LoaderEntrySelected plus
 #     LoaderTimeExecUSec when the power-on clock is available.
-#   * respects LoaderConfigTimeout / LoaderConfigTimeoutOneShot (menu timeout
-#     overrides, with the OneShot consumed as it is read), and
-#     LoaderEntryDefault / LoaderEntryOneShot (preselecting an entry by its
-#     canonical id - the BLS .conf basename when present, otherwise a
-#     slugified display name - with the OneShot also autobooting and being
-#     consumed; the strongest override wins and remember_last is consulted only
-#     when none matched).
+#   * respects LoaderConfigTimeout / LoaderConfigTimeoutOneShot. Like timeout=
+#     and autoboot= together, they decide whether this boot shows the menu:
+#     0 or menu-hidden boots the default without one (the autoboot key still
+#     opens it), a countdown or menu-force shows it. A valid OneShot always
+#     shows the menu - counting down only when it is a positive number; one
+#     that does not parse is ignored - and either way it is consumed as it is
+#     read. A timeout= line in this file takes precedence
+#     over LoaderConfigTimeout (not over the OneShot).
+#   * respects LoaderEntryDefault / LoaderEntryOneShot (preselecting an entry by
+#     its canonical id - the BLS .conf basename when present, otherwise a
+#     slugified display name - with the OneShot also autobooting, unless
+#     LoaderConfigTimeoutOneShot asks for the menu, and being consumed; the
+#     strongest override wins and remember_last is consulted only when none
+#     matched).
 #   * exports LoaderTpm2ActivePcrBanks (hex mask) when TPM is active.
 # 0 disables all of the above. For an OS agent the OneShot variables are the
 # one-boot mechanism: write LoaderEntryOneShot with an entry id and Visor boots
-# it immediately this once, then deletes the variable; ditto for
-# LoaderConfigTimeoutOneShot and the countdown.
+# it immediately this once, then deletes the variable; write
+# LoaderConfigTimeoutOneShot and Visor shows the menu this once (with the
+# LoaderEntryOneShot entry preselected, if both are set).
 #loader_vars=1
 #loader_interface=1
 
