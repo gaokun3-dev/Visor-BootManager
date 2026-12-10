@@ -127,7 +127,11 @@ static UINT64 loader_feature_bits(config_t *config) {
              | LOADER_FEATURE_LOAD_DRIVER
              | LOADER_FEATURE_MENU_DISABLED;
 
-    (void)config;
+    /* timeout= in boot.conf takes precedence over LoaderConfigTimeout, so do
+     * not tell the OS that writing it - menu-disabled included - would change
+     * anything. */
+    if (config && config->timeout_set)
+        f &= ~(UINT64)(LOADER_FEATURE_CONFIG_TIMEOUT | LOADER_FEATURE_MENU_DISABLED);
     if (tpm_present()) f |= LOADER_FEATURE_TPM2_ACTIVE_PCR_BANKS;
     return f;
 }

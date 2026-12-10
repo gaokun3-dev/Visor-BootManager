@@ -764,7 +764,9 @@ background=\EFI\visor\backgrounds\default.png
 #     firmware has not already published them.
 #   * exports LoaderImageIdentifier (the device path it was launched from) and
 #     LoaderFeatures (bits for ConfigTimeout, EntryDefault/OneShot, MenuDisabled,
-#     etc., plus TPM2 banks when a TPM is active).
+#     etc., plus TPM2 banks when a TPM is active; ConfigTimeout and
+#     MenuDisabled are left out when timeout= is set, since
+#     LoaderConfigTimeout is then ignored).
 #   * captures LoaderTimeInitUSec during initialization and LoaderTimeMenuUSec
 #     when the menu first becomes interactive. LoaderTime*USec use microseconds
 #     since power-on; they are omitted when that clock origin is unavailable
