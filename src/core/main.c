@@ -110,9 +110,11 @@ static int autoboot_key_matches(const config_t *config,
 
 static int autoboot_menu_requested(const config_t *config) {
     EFI_INPUT_KEY key;
-    if (gaokun3_volume_held()) return 1;
+    /* menu-disabled: the OS asked for no way into the menu on this boot.  The
+     * keys are still drained, so a stray one cannot answer a later prompt. */
+    if (!config->menu_disabled && gaokun3_volume_held()) return 1;
     while (!EFI_ERROR(ST->ConIn->ReadKeyStroke(ST->ConIn, &key))) {
-        if (autoboot_key_matches(config, &key)) return 1;
+        if (!config->menu_disabled && autoboot_key_matches(config, &key)) return 1;
     }
     return 0;
 }
@@ -372,6 +374,9 @@ static void main_gui_ensure(gui_state_t *gui, config_t *config, UINTN loader_pic
         efi_log(L"WARN: gui_init failed - showing the text menu instead");
         efi_print(L"Graphics unavailable - using text menu\r\n");
         *text_mode = 1;
+        /* gui_init() may fail after it has already reset the entries and
+         * the timeout; the text menu needs them back. */
+        main_apply_gui_config(gui, config, loader_pick);
         return;
     }
     *gui_started = 1;
@@ -381,6 +386,16 @@ static void main_gui_ensure(gui_state_t *gui, config_t *config, UINTN loader_pic
      * do the mode/font/cursor work that needs a framebuffer. */
     main_apply_gui_config(gui, config, loader_pick);
     main_gui_late_start(gui, config);
+}
+
+/* The user just asked for the menu - with the autoboot key, or from the
+ * rescue console.  timeout=0 means "boot without a menu", not "close the menu
+ * at once", so wait for a choice instead of booting the default the moment it
+ * is drawn - the same as systemd-boot when a key interrupts timeout 0 /
+ * menu-hidden, or when a booted image returns to its menu. */
+static void main_keep_menu_open(gui_state_t *gui, config_t *config) {
+    if (config->timeout == 0) config->timeout = -1;
+    if (gui->timeout == 0) gui->timeout = -1;
 }
 
 static int hotplug_poll_cb(void *ctx, boot_entry_t **head, UINTN *count,
@@ -581,6 +596,7 @@ static CHAR16* text_prompt_password(CHAR16 *label) {
         loader_pick = loader_apply_overrides(&config, config.entries,
                                              config.entry_count, &config.timeout);
         if (loader_pick != (UINTN)-1) config.default_entry = loader_pick;
+        if (config.force_menu) force_menu = 1;
     } else {
         efi_log(L"main: loader_vars=0 in config - not exporting Loader* variables");
     }
@@ -806,6 +822,7 @@ select_entry:
              * configuration asks for, not the text fallback chosen above. */
             main_gui_ensure(&gui, &config, loader_pick, &text_mode, &gui_started,
                         &keep_firmware_screen);
+            main_keep_menu_open(&gui, &config);
         }
     }
 
@@ -861,6 +878,7 @@ select_entry:
         }
         if (action == VISOR_ACTION_MENU || action == VISOR_ACTION_BOOT) {
             force_menu = 1;
+            main_keep_menu_open(&gui, &config);
             goto select_entry;
         }
     }
@@ -1099,6 +1117,7 @@ boot_selected:
         efi_log(L"main: autoboot key pressed during boot - opening the menu");
         main_gui_ensure(&gui, &config, loader_pick, &text_mode, &gui_started,
                         &keep_firmware_screen);
+        main_keep_menu_open(&gui, &config);
         force_menu = 1;
         autobooted = 0;
         splash_shown = 0;
@@ -1241,6 +1260,7 @@ boot_selected:
     if (action == VISOR_ACTION_MENU) {
         efi_log(L"recovery: returning to boot menu");
         force_menu = 1;
+        main_keep_menu_open(&gui, &config);
         retry_selected = 0;
         /* The entry that just failed still holds the passphrase it was given;
          * the menu may pick another one, so drop it here.  RETRY keeps it on

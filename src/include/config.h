@@ -21,6 +21,7 @@ typedef enum {
 typedef struct {
     INTN  timeout;
     int   timeout_set;      /* boot.conf stated timeout= */
+    int   force_menu;       /* LoaderConfigTimeoutOneShot: menu on this boot */
     UINTN default_entry;
     int   quiet;
     int   text_menu;
@@ -48,6 +49,7 @@ typedef struct {
     int   file_log;
     int   editor;
     int   autoboot;
+    int   menu_disabled;    /* LoaderConfigTimeout=menu-disabled: no autoboot key */
     UINT16 autoboot_key_unicode;
     UINT16 autoboot_key_scancode;
     CHAR16 *theme;

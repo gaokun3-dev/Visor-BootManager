@@ -447,7 +447,7 @@
     "autoboot": {
       "x-feature": "core",
       "x-group": "boot",
-      "description": "Skip the menu and boot immediately (the single entry, or the remembered/default one), without waiting for timeout. Defaults to false; set autoboot_key to choose the key event that opens the menu during autoboot.",
+      "description": "Skip the menu and boot immediately (the single entry, or the remembered/default one), without waiting for timeout. Defaults to false; set autoboot_key to choose the key event that opens the menu during autoboot. With loader_vars, LoaderConfigTimeout (unless timeout is set) and LoaderConfigTimeoutOneShot override it for the boot they apply to.",
       "$ref": "#/$defs/bool",
       "default": false
     },

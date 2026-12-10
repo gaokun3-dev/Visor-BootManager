@@ -127,7 +127,11 @@ static UINT64 loader_feature_bits(config_t *config) {
              | LOADER_FEATURE_LOAD_DRIVER
              | LOADER_FEATURE_MENU_DISABLED;
 
-    (void)config;
+    /* timeout= in boot.conf takes precedence over LoaderConfigTimeout, so do
+     * not tell the OS that writing it - menu-disabled included - would change
+     * anything. */
+    if (config && config->timeout_set)
+        f &= ~(UINT64)(LOADER_FEATURE_CONFIG_TIMEOUT | LOADER_FEATURE_MENU_DISABLED);
     if (tpm_present()) f |= LOADER_FEATURE_TPM2_ACTIVE_PCR_BANKS;
     return f;
 }
@@ -220,20 +224,33 @@ void loader_export_entries(boot_entry_t *entries) {
 UINTN loader_apply_overrides(config_t *config, boot_entry_t *entries,
                              UINTN entry_count, INTN *timeout_io) {
     UINTN pick = (UINTN)-1;
+    int menu_forced = 0;
     (void)entry_count;
 
+    /* The timeout variables say whether this boot shows the menu, so an
+     * applied one decides autoboot as well as the countdown:
+     *  - LoaderConfigTimeoutOneShot always shows the menu, whatever its value
+     *    (the spec: "if set to 0 ... the menu is shown indefinitely"); a
+     *    positive value is the countdown, anything else waits for a choice.
+     *  - LoaderConfigTimeout 0 / menu-hidden / menu-disabled boots the default
+     *    without a menu, as autoboot=1 does (menu-disabled also ignores the
+     *    autoboot key); a countdown or menu-force shows the menu.  timeout= in
+     *    boot.conf still takes precedence over it. */
     CHAR16 *t1 = efi_get_loader_var(L"LoaderConfigTimeoutOneShot");
     if (t1) {
         INTN v;
         if (timeout_io && efi_parse_loader_timeout(t1, &v)) {
-            *timeout_io = v;
-            efi_log(L"loader: LoaderConfigTimeoutOneShot applied");
+            *timeout_io = v > 0 ? v : -1;
+            if (config) config->force_menu = 1;
+            menu_forced = 1;
+            efi_log(L"loader: LoaderConfigTimeoutOneShot applied - showing the menu");
         } else {
             efi_log(L"WARN: LoaderConfigTimeoutOneShot is not a valid timeout - ignored");
         }
         efi_free_pool(t1);
         efi_unset_loader_var(L"LoaderConfigTimeoutOneShot", 1);
-    } else {
+    }
+    if (!menu_forced) {
         CHAR16 *t0 = efi_get_loader_var(L"LoaderConfigTimeout");
         if (t0) {
             INTN v;
@@ -248,7 +265,12 @@ UINTN loader_apply_overrides(config_t *config, boot_entry_t *entries,
                 efi_log(m);
             } else {
                 *timeout_io = v;
-                efi_log(L"loader: LoaderConfigTimeout applied");
+                if (config) {
+                    config->autoboot = (v == 0);
+                    config->menu_disabled = (efi_strcmp(t0, L"menu-disabled") == 0);
+                }
+                efi_log(v == 0 ? L"loader: LoaderConfigTimeout applied - booting without the menu"
+                               : L"loader: LoaderConfigTimeout applied - showing the menu");
             }
             efi_free_pool(t0);
         }
@@ -272,7 +294,8 @@ UINTN loader_apply_overrides(config_t *config, boot_entry_t *entries,
         if (entry_by_id(entries, one, &idx)) {
             pick = idx;
 
-            if (config) config->autoboot = 1;
+            /* A forced menu still comes up, with this entry preselected. */
+            if (config && !menu_forced) config->autoboot = 1;
             efi_log(L"loader: LoaderEntryOneShot selected an entry for this boot");
         } else {
             efi_log(L"WARN: LoaderEntryOneShot names an unknown entry - ignored");
