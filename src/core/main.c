@@ -370,6 +370,9 @@ static void main_gui_ensure(gui_state_t *gui, config_t *config, UINTN loader_pic
         efi_log(L"WARN: gui_init failed - showing the text menu instead");
         efi_print(L"Graphics unavailable - using text menu\r\n");
         *text_mode = 1;
+        /* gui_init() may fail after it has already reset the entries and
+         * the timeout; the text menu needs them back. */
+        main_apply_gui_config(gui, config, loader_pick);
         return;
     }
     *gui_started = 1;
