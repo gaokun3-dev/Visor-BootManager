@@ -777,10 +777,11 @@ background=\EFI\visor\backgrounds\default.png
 #   * respects LoaderConfigTimeout / LoaderConfigTimeoutOneShot. Like timeout=
 #     and autoboot= together, they decide whether this boot shows the menu:
 #     0 or menu-hidden boots the default without one (the autoboot key still
-#     opens it), a countdown or menu-force shows it. A valid OneShot always
-#     shows the menu - counting down only when it is a positive number; one
-#     that does not parse is ignored - and either way it is consumed as it is
-#     read. A timeout= line in this file takes precedence
+#     opens it), menu-disabled does the same but ignores the autoboot key, a
+#     countdown or menu-force shows it. A valid OneShot always shows the
+#     menu - counting down only when it is a positive number; one that does
+#     not parse is ignored - and either way it is consumed as it is read. A
+#     timeout= line in this file takes precedence
 #     over LoaderConfigTimeout (not over the OneShot).
 #   * respects LoaderEntryDefault / LoaderEntryOneShot (preselecting an entry by
 #     its canonical id - the BLS .conf basename when present, otherwise a

@@ -112,6 +112,7 @@ EFI_STATUS config_parse(config_t *config) {
     config->recovery_entries = 0;
     config->snapshots_mode = 1;
     config->autoboot = 0;
+    config->menu_disabled = 0;
     /* Fastboot listens for V by default: a letter the user has to hold on
      * purpose, not any stray key the firmware or a keyboard may deliver. */
     config->autoboot_key_unicode = L'V';

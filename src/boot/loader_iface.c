@@ -233,8 +233,9 @@ UINTN loader_apply_overrides(config_t *config, boot_entry_t *entries,
      *    (the spec: "if set to 0 ... the menu is shown indefinitely"); a
      *    positive value is the countdown, anything else waits for a choice.
      *  - LoaderConfigTimeout 0 / menu-hidden / menu-disabled boots the default
-     *    without a menu, as autoboot=1 does; a countdown or menu-force shows
-     *    the menu.  timeout= in boot.conf still takes precedence over it. */
+     *    without a menu, as autoboot=1 does (menu-disabled also ignores the
+     *    autoboot key); a countdown or menu-force shows the menu.  timeout= in
+     *    boot.conf still takes precedence over it. */
     CHAR16 *t1 = efi_get_loader_var(L"LoaderConfigTimeoutOneShot");
     if (t1) {
         INTN v;
@@ -264,7 +265,10 @@ UINTN loader_apply_overrides(config_t *config, boot_entry_t *entries,
                 efi_log(m);
             } else {
                 *timeout_io = v;
-                if (config) config->autoboot = (v == 0);
+                if (config) {
+                    config->autoboot = (v == 0);
+                    config->menu_disabled = (efi_strcmp(t0, L"menu-disabled") == 0);
+                }
                 efi_log(v == 0 ? L"loader: LoaderConfigTimeout applied - booting without the menu"
                                : L"loader: LoaderConfigTimeout applied - showing the menu");
             }
