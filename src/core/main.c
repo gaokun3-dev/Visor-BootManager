@@ -384,6 +384,16 @@ static void main_gui_ensure(gui_state_t *gui, config_t *config, UINTN loader_pic
     main_gui_late_start(gui, config);
 }
 
+/* The user just asked for the menu - with the autoboot key, or from the
+ * rescue console.  timeout=0 means "boot without a menu", not "close the menu
+ * at once", so wait for a choice instead of booting the default the moment it
+ * is drawn - the same as systemd-boot when a key interrupts timeout 0 /
+ * menu-hidden, or when a booted image returns to its menu. */
+static void main_keep_menu_open(gui_state_t *gui, config_t *config) {
+    if (config->timeout == 0) config->timeout = -1;
+    if (gui->timeout == 0) gui->timeout = -1;
+}
+
 static int hotplug_poll_cb(void *ctx, boot_entry_t **head, UINTN *count,
                            UINTN *first_new) {
     config_t *cfg = (config_t*)ctx;
@@ -807,6 +817,7 @@ select_entry:
              * configuration asks for, not the text fallback chosen above. */
             main_gui_ensure(&gui, &config, loader_pick, &text_mode, &gui_started,
                         &keep_firmware_screen);
+            main_keep_menu_open(&gui, &config);
         }
     }
 
@@ -862,6 +873,7 @@ select_entry:
         }
         if (action == VISOR_ACTION_MENU || action == VISOR_ACTION_BOOT) {
             force_menu = 1;
+            main_keep_menu_open(&gui, &config);
             goto select_entry;
         }
     }
@@ -1100,6 +1112,7 @@ boot_selected:
         efi_log(L"main: autoboot key pressed during boot - opening the menu");
         main_gui_ensure(&gui, &config, loader_pick, &text_mode, &gui_started,
                         &keep_firmware_screen);
+        main_keep_menu_open(&gui, &config);
         force_menu = 1;
         autobooted = 0;
         splash_shown = 0;
@@ -1242,6 +1255,7 @@ boot_selected:
     if (action == VISOR_ACTION_MENU) {
         efi_log(L"recovery: returning to boot menu");
         force_menu = 1;
+        main_keep_menu_open(&gui, &config);
         retry_selected = 0;
         /* The entry that just failed still holds the passphrase it was given;
          * the menu may pick another one, so drop it here.  RETRY keeps it on
