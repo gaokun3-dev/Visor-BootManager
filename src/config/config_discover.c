@@ -566,7 +566,9 @@ static UINTN prune_self_deployments(config_t *config, boot_entry_t *e) {
             if (d->initrd)   efi_free_pool(d->initrd);
             if (d->cmdline)  efi_free_pool(d->cmdline);
             if (d->bls_path) efi_free_pool(d->bls_path);
+            if (d->devicetree) efi_free_pool(d->devicetree);
             d->version = d->kernel = d->initrd = d->cmdline = d->bls_path = NULL;
+            d->devicetree = NULL;
             dropped++;
             continue;
         }

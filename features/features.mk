@@ -215,7 +215,7 @@ CORE_SRC := core/main.c \
             core/efi_fsdrv.c core/efi_log.c core/gpt_disk.c core/visor_state.c core/gaokun3.c \
             config/config.c config/config_util.c config/config_entry.c \
             config/config_cmdline.c config/config_keys.c \
-            boot/linux_boot.c boot/linux_initrd.c boot/linux_file.c \
+            boot/linux_boot.c boot/linux_initrd.c boot/linux_file.c boot/linux_dtb.c \
             boot/windows_boot.c \
             text/text_menu.c
 

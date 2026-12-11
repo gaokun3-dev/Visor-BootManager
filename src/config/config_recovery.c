@@ -31,14 +31,17 @@ void add_recovery_entries(config_t *config) {
         CHAR16 *rkernel = efi_strdup(o->kernel_path);
         CHAR16 *rinitrd = o->initrd_path ? efi_strdup(o->initrd_path) : NULL;
         CHAR16 *ruuid = o->uuid ? efi_strdup(o->uuid) : NULL;
+        CHAR16 *odt = entry_devicetree(o);
+        CHAR16 *rdt = odt ? efi_strdup(odt) : NULL;
         if (!rkernel || (o->icon_path && !ricon) ||
-            (o->initrd_path && !rinitrd) || (o->uuid && !ruuid)) {
+            (o->initrd_path && !rinitrd) || (o->uuid && !ruuid) || (odt && !rdt)) {
             free_char16(&rname);
             free_char16(&ricon);
             free_char16(&rkernel);
             free_char16(&rinitrd);
             free_char16(&rcmd);
             free_char16(&ruuid);
+            free_char16(&rdt);
             continue;
         }
 
@@ -52,6 +55,7 @@ void add_recovery_entries(config_t *config) {
             r->color = o->color;
             r->has_color = o->has_color;
             r->icon_size = o->icon_size;
+            r->devicetree = rdt;
             if (o->has_sha256) {
                 for (int k = 0; k < 32; k++) r->sha256[k] = o->sha256[k];
                 r->has_sha256 = 1;
@@ -63,6 +67,7 @@ void add_recovery_entries(config_t *config) {
             free_char16(&rinitrd);
             free_char16(&rcmd);
             free_char16(&ruuid);
+            free_char16(&rdt);
         }
     }
 }

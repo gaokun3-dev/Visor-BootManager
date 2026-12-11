@@ -106,6 +106,7 @@ typedef struct deployment {
     CHAR16 *initrd;
     CHAR16 *cmdline;
     CHAR16 *bls_path;
+    CHAR16 *devicetree;     /* BLS devicetree key, volume-relative; NULL when none */
     int     role;
     int     tries_left;
     int     tries_done;
@@ -159,7 +160,21 @@ typedef struct boot_entry {
     UINTN   snap_sel;
 
     EFI_HANDLE hp_volume;
+
+    /* Devicetree of an entry without deployments (a generated recovery
+     * entry copies its parent's); owned.  BLS entries keep theirs per
+     * deployment - use entry_devicetree(). */
+    CHAR16 *devicetree;
 } boot_entry_t;
+
+/* The devicetree the entry boots with: the selected deployment's, the
+ * same one bls_decrement() and loader_entry_id() go by. */
+static inline CHAR16 *entry_devicetree(boot_entry_t *e) {
+    if (!e) return NULL;
+    if (e->deployments && e->deploy_count)
+        return e->deployments[e->deploy_sel < e->deploy_count ? e->deploy_sel : 0].devicetree;
+    return e->devicetree;
+}
 
 typedef struct gui_state {
     EFI_GRAPHICS_OUTPUT_PROTOCOL *gop;

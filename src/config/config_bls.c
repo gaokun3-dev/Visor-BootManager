@@ -5,7 +5,7 @@
 
 typedef struct {
     CHAR16 *title, *version, *kernel, *efi, *initrd, *options, *machine, *conf;
-    CHAR16 *arch, *sort_key;
+    CHAR16 *arch, *sort_key, *devicetree;
     int tries_left, tries_done, ot_idx;
     EFI_HANDLE volume;
 } bls_rec_t;
@@ -338,7 +338,7 @@ static void bls_scan(EFI_FILE_PROTOCOL *root, EFI_HANDLE volume, CHAR16 *dir,
         if (!buf) continue;
 
         bls_rec_t r = {
-            NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1, 0, -1, volume
+            NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, -1, 0, -1, volume
         };
         CHAR16 *start = buf;
         while (*start) {
@@ -361,6 +361,7 @@ static void bls_scan(EFI_FILE_PROTOCOL *root, EFI_HANDLE volume, CHAR16 *dir,
                 else if ((v = bls_field(line, L"machine-id")))    { if (!r.machine) r.machine = efi_strdup(v); }
                 else if ((v = bls_field(line, L"architecture")))  { if (!r.arch)    r.arch    = efi_strdup(v); }
                 else if ((v = bls_field(line, L"sort-key")))      { if (!r.sort_key) r.sort_key = efi_strdup(v); }
+                else if ((v = bls_field(line, L"devicetree")))    { if (!r.devicetree) r.devicetree = efi_strdup(v); }
             }
 
             /* Without a trailing newline the line ends on the buffer's own
@@ -386,6 +387,7 @@ static void bls_scan(EFI_FILE_PROTOCOL *root, EFI_HANDLE volume, CHAR16 *dir,
             if (r.machine) efi_free_pool(r.machine);
             if (r.arch) efi_free_pool(r.arch);
             if (r.sort_key) efi_free_pool(r.sort_key);
+            if (r.devicetree) efi_free_pool(r.devicetree);
         }
     }
     d->Close(d);
@@ -441,12 +443,14 @@ int bls_detect(config_t *config, int quick) {
             deps[k].initrd     = bls_path_dup(r->initrd);
             deps[k].cmdline    = r->options ? efi_strdup(r->options) : NULL;
             deps[k].bls_path   = r->conf ? efi_strdup(r->conf) : NULL;
+            deps[k].devicetree = bls_path_dup(r->devicetree);
             deps[k].role       = (k == 0) ? DEPLOY_CURRENT : (k == 1 ? DEPLOY_ROLLBACK : DEPLOY_OLDER);
             deps[k].tries_left = r->tries_left;
             deps[k].tries_done = r->tries_done;
             if (!deps[k].version || !deps[k].kernel ||
                 (r->options && !deps[k].cmdline) ||
-                (r->conf && !deps[k].bls_path))
+                (r->conf && !deps[k].bls_path) ||
+                (r->devicetree && r->devicetree[0] && !deps[k].devicetree))
                 deps_ok = 0;
         }
         if (!deps_ok) {
@@ -490,6 +494,7 @@ int bls_detect(config_t *config, int quick) {
         if (recs[i].conf) efi_free_pool(recs[i].conf);
         if (recs[i].arch) efi_free_pool(recs[i].arch);
         if (recs[i].sort_key) efi_free_pool(recs[i].sort_key);
+        if (recs[i].devicetree) efi_free_pool(recs[i].devicetree);
     }
 
     if (groups) {

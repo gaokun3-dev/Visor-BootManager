@@ -9,6 +9,7 @@ void free_deployments(deployment_t *deps, UINTN count) {
         if (deps[i].initrd)   efi_free_pool(deps[i].initrd);
         if (deps[i].cmdline)  efi_free_pool(deps[i].cmdline);
         if (deps[i].bls_path) efi_free_pool(deps[i].bls_path);
+        if (deps[i].devicetree) efi_free_pool(deps[i].devicetree);
     }
     efi_free_pool(deps);
 }
@@ -33,6 +34,7 @@ void free_entry_contents(boot_entry_t *e) {
     }
 
     if (e->uuid)          efi_free_pool(e->uuid);
+    if (e->devicetree)    efi_free_pool(e->devicetree);
     if (e->snapshots)     free_snapshots(e->snapshots, e->snap_count);
     if (e->luks_key_path) efi_free_pool(e->luks_key_path);
     if (e->luks_cmdline)  efi_free_pool(e->luks_cmdline);
@@ -317,6 +319,7 @@ boot_entry_t* config_add_entry(config_t *config,
     entry->luks_preset = NULL;
     entry->decrypt_password = NULL;
     entry->hp_volume = NULL;
+    entry->devicetree = NULL;
     entry->next = NULL;
     entry->deployments = NULL;
     entry->deploy_count = 0;

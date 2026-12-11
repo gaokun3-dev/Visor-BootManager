@@ -316,6 +316,9 @@ EFI_STATUS visor_boot(boot_entry_t *entry, EFI_SYSTEM_TABLE *st) {
     int is_pe = linux_is_pe_image(kernel, kernel_size);
     if (is_pe) {
         EFI_HANDLE kernel_handle;
+        efi_file_buffer_t *initrd_buf = NULL;
+        EFI_HANDLE initrd_handle = NULL;
+        linux_dtb_t dtb = { 0, 0, NULL, 0 };
 
         efi_log(L"boot: PE image (Windows/UKI/EFI-stub), LoadImage()");
         EFI_DEVICE_PATH *kernel_dp = NULL;
@@ -390,6 +393,8 @@ EFI_STATUS visor_boot(boot_entry_t *entry, EFI_SYSTEM_TABLE *st) {
 #if defined(__x86_64__)
             if (!(sb && shim != 1)) {
                 efi_log(L"boot: LoadImage failed - trying raw Linux EFI handover fallback");
+                if (entry_devicetree(entry))
+                    efi_log(L"WARN: the raw handover does not pass the devicetree - ignored");
                 EFI_STATUS rs = linux_raw_handover(entry, st, kernel_buf,
                                                    boot_cmdline, NULL);
 
@@ -416,8 +421,13 @@ EFI_STATUS visor_boot(boot_entry_t *entry, EFI_SYSTEM_TABLE *st) {
             }
         }
 
-        efi_file_buffer_t *initrd_buf = NULL;
-        EFI_HANDLE initrd_handle = NULL;
+        /* The entry's devicetree goes in before the image runs, read from
+         * the entry's own volume; without it the entry does not start. */
+        if (entry_devicetree(entry)) {
+            status = linux_dtb_install(entry_devicetree(entry), entry, &entry_vol, &dtb);
+            if (EFI_ERROR(status)) goto pe_cleanup;
+        }
+
         if (entry->initrd_path) {
             efi_log(L"linux: loading initrd for stub (LINUX_EFI_INITRD_MEDIA)");
             efi_log(entry->initrd_path);
@@ -495,6 +505,7 @@ pe_cleanup:
         /* Unload while its borrowed LoadOptions and initrd protocol live. */
         BS->UnloadImage(kernel_handle);
         if (initrd_handle) initrd_unregister(initrd_handle);
+        linux_dtb_restore(&dtb);
         entry_volume_close(&entry_vol);
         free_file_buffer_maybe_wipe(initrd_buf, entry->initrd_encrypted || entry->luks);
         if (boot_cmdline_owned) efi_free_pool(boot_cmdline);
@@ -514,6 +525,8 @@ pe_cleanup:
     }
 
     entry_volume_close(&entry_vol);
+    if (entry_devicetree(entry))
+        efi_log(L"WARN: the raw handover does not pass the devicetree - ignored");
     status = linux_raw_handover(entry, st, kernel_buf, boot_cmdline, NULL);
     if (!visor_boot_services_active) return status;
     efi_print(L"Raw kernel handover failed\r\n");

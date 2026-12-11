@@ -43,6 +43,17 @@ efi_file_buffer_t* load_entry_file(CHAR16 *path, CHAR16 *uuid,
                                           CHAR16 **resolved_path,
                                           entry_volume_t *keep);
 
+/* The entry's devicetree while its image runs (linux_dtb.c). */
+typedef struct {
+    EFI_PHYSICAL_ADDRESS addr;   /* our copy, in ACPI reclaim pages */
+    UINTN pages;                 /* 0: nothing allocated */
+    VOID *orig;                  /* the table it replaced; NULL: there was none */
+    int   installed;             /* our copy is the table now */
+} linux_dtb_t;
+EFI_STATUS linux_dtb_install(CHAR16 *path, boot_entry_t *entry,
+                             entry_volume_t *vol, linux_dtb_t *dtb);
+void linux_dtb_restore(linux_dtb_t *dtb);
+
 static inline UINTN strlen8(const CHAR8 *s) {
     UINTN len = 0;
     while (s[len]) len++;
