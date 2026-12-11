@@ -1,7 +1,9 @@
 # Every push and pull request: visor_aa64.efi built natively on arm64 against
-# gnu-efi 4.0.4, staged by tools/setup_gnuefi_aarch64.sh. The version string is
-# git describe without the leading v. A v* tag also publishes a release with
-# visor_aa64.efi and SHA256SUMS, for an installer to pin by tag and sha256.
+# gnu-efi 4.0.4, staged by tools/setup_gnuefi_aarch64.sh, and
+# visor-esp-assets.tar, the files an installer puts in \EFI\visor next to
+# boot.conf. The version string is git describe without the leading v. A v*
+# tag also publishes a release with both files and SHA256SUMS, for an
+# installer to pin by tag and sha256.
 name: build
 
 on:
@@ -61,10 +63,35 @@ jobs:
             || { echo "::error::visor_aa64.efi does not carry the version ${v#v}"; exit 1; }
           sha256sum visor_aa64.efi
 
+      # Laid out as \EFI\visor expects them: every icon, the logo and the
+      # default wallpaper (the other wallpapers stay out, about 19 MB), with
+      # LICENSE and CREDITS.md as the notes that cover them. Names, modes,
+      # owners and times are fixed so the same commit gives the same tar.
+      - name: ESP assets
+        run: |
+          set -euo pipefail
+          rm -rf esp-assets
+          mkdir -p esp-assets/icons esp-assets/backgrounds
+          cp assets/icons/*.png esp-assets/icons/
+          cp assets/logo.png esp-assets/
+          cp assets/backgrounds/default.png esp-assets/backgrounds/
+          cp LICENSE CREDITS.md esp-assets/
+          chmod 0755 esp-assets esp-assets/icons esp-assets/backgrounds
+          chmod 0644 esp-assets/LICENSE esp-assets/CREDITS.md esp-assets/logo.png \
+                     esp-assets/icons/*.png esp-assets/backgrounds/default.png
+          tar --format=ustar --sort=name --owner=0 --group=0 --numeric-owner \
+              --mtime="@$(git log -1 --format=%ct)" \
+              -C esp-assets -cf visor-esp-assets.tar \
+              LICENSE CREDITS.md logo.png backgrounds icons
+          tar -tvf visor-esp-assets.tar
+          sha256sum visor-esp-assets.tar
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: visor_aa64
-          path: visor_aa64.efi
+          path: |
+            visor_aa64.efi
+            visor-esp-assets.tar
           if-no-files-found: error
 
   release:
@@ -87,8 +114,9 @@ jobs:
         run: |
           set -euo pipefail
           cd out
-          sha256sum visor_aa64.efi > SHA256SUMS
+          sha256sum visor_aa64.efi visor-esp-assets.tar > SHA256SUMS
           cat SHA256SUMS
-          gh release create "$TAG" visor_aa64.efi SHA256SUMS -R "$GITHUB_REPOSITORY" --verify-tag \
+          gh release create "$TAG" visor_aa64.efi visor-esp-assets.tar SHA256SUMS \
+            -R "$GITHUB_REPOSITORY" --verify-tag \
             --title "Visor ${TAG#v}" \
             --notes "Built by CI from $GITHUB_SHA. SHA-256 sums are in SHA256SUMS."
