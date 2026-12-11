@@ -1,0 +1,94 @@
+# Every push and pull request: visor_aa64.efi built natively on arm64 against
+# gnu-efi 4.0.4, staged by tools/setup_gnuefi_aarch64.sh. The version string is
+# git describe without the leading v. A v* tag also publishes a release with
+# visor_aa64.efi and SHA256SUMS, for an installer to pin by tag and sha256.
+name: build
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    env:
+      GNUEFI_VER: 4.0.4
+      GNUEFI_COMMIT: 37cd8f069bde6715eebdc5e38a8f15ee6de5edcf
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # git describe reads the tags
+          persist-credentials: false
+
+      - name: Host packages
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends build-essential
+
+      # The setup script clones gnu-efi only when gnu-efi-src is missing, and
+      # falls back to the default branch when the tag cannot be cloned. Clone
+      # the tag here and check that it is still the commit it was.
+      - name: gnu-efi
+        run: |
+          set -euo pipefail
+          git clone -q --depth 1 --branch "$GNUEFI_VER" https://github.com/ncroxon/gnu-efi gnu-efi-src
+          got=$(git -C gnu-efi-src rev-parse HEAD)
+          [ "$got" = "$GNUEFI_COMMIT" ] || { echo "::error::gnu-efi $GNUEFI_VER is $got, expected $GNUEFI_COMMIT"; exit 1; }
+          bash tools/setup_gnuefi_aarch64.sh
+
+      - name: Build
+        run: |
+          set -euo pipefail
+          v=$(git describe --tags --always)
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$v" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::git describe gives $v, not the tag $GITHUB_REF_NAME"; exit 1
+          fi
+          make ARCH=aarch64 GNU_EFI_INC=gnu-efi-src/inc \
+               CRT0=gnu-efi/aarch64/gnuefi/crt0-efi-aarch64.o \
+               VISOR_VERSION="${v#v}" -j"$(nproc)"
+          grep -aqF "\"ver\":\"${v#v}\"" visor_aa64.efi \
+            || { echo "::error::visor_aa64.efi does not carry the version ${v#v}"; exit 1; }
+          sha256sum visor_aa64.efi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visor_aa64
+          path: visor_aa64.efi
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: visor_aa64
+          path: out
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          cd out
+          sha256sum visor_aa64.efi > SHA256SUMS
+          cat SHA256SUMS
+          gh release create "$TAG" visor_aa64.efi SHA256SUMS -R "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Visor ${TAG#v}" \
+            --notes "Built by CI from $GITHUB_SHA. SHA-256 sums are in SHA256SUMS."
