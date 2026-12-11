@@ -23,6 +23,8 @@ typedef struct {
     int   timeout_set;      /* boot.conf stated timeout= */
     int   force_menu;       /* LoaderConfigTimeoutOneShot: menu on this boot */
     UINTN default_entry;
+    CHAR16 *default_id;     /* default= named an entry ID: resolved once the
+                               entries are known, then freed */
     int   quiet;
     int   text_menu;
     UINTN res_w;

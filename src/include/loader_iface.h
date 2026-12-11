@@ -25,6 +25,9 @@ void loader_export_entries(boot_entry_t *entries);
 
 CHAR16* loader_entry_id(boot_entry_t *entry);
 
+/* Turn default=<entry id> into config->default_entry; 0 when nothing matches. */
+void loader_resolve_default(config_t *config);
+
 UINTN loader_apply_overrides(config_t *config, boot_entry_t *entries,
                              UINTN entry_count, INTN *timeout_io);
 

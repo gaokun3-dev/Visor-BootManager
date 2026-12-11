@@ -195,7 +195,18 @@ void apply_global(config_t *config, CHAR16 *key, CHAR16 *value) {
         config->timeout = (*value == '-') ? -1 : (INTN)parse_uint(value);
         config->timeout_set = 1;
     } else if (efi_strcmp(key, L"default") == 0) {
-        config->default_entry = (INTN)parse_uint(value);
+        /* Digits only: the entry's position, as before.  Anything else is
+         * an entry ID as LoaderEntries lists it; it is matched once the
+         * entries are known (loader_resolve_default()). */
+        free_char16(&config->default_id);
+        config->default_entry = 0;
+        if (is_digits(value)) {
+            config->default_entry = (INTN)parse_uint(value);
+        } else {
+            config->default_id = efi_strdup(value);
+            if (!config->default_id)
+                efi_log(L"ERROR: out of memory keeping default= - using entry 0");
+        }
     } else if (efi_strcmp(key, L"exclude_self") == 0) {
         config->exclude_self = (*value == '1' || *value == 't' || *value == 'y');
     } else if (efi_strcmp(key, L"quiet") == 0) {

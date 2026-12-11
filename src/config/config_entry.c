@@ -365,6 +365,7 @@ void config_free(config_t *config) {
     if (config->logo)          efi_free_pool(config->logo);
     if (config->font)          efi_free_pool(config->font);
     if (config->def_cmdline)   efi_free_pool(config->def_cmdline);
+    if (config->default_id)    efi_free_pool(config->default_id);
     if (config->shutdown_icon) efi_free_pool(config->shutdown_icon);
     if (config->reboot_icon)   efi_free_pool(config->reboot_icon);
     if (config->firmware_icon) efi_free_pool(config->firmware_icon);
@@ -378,6 +379,7 @@ void config_free(config_t *config) {
     config->logo = NULL;
     config->font = NULL;
     config->def_cmdline = NULL;
+    config->default_id = NULL;
     config->shutdown_icon = NULL;
     config->reboot_icon = NULL;
     config->firmware_icon = NULL;

@@ -1,5 +1,6 @@
 /* config.c - boot.conf parsing entry point */
 #include "config_internal.h"
+#include "loader_iface.h"
 
 /**
  * Read boot.conf after the initial console checkpoint, before any log write.
@@ -93,6 +94,7 @@ EFI_STATUS config_parse(config_t *config) {
     config->timeout_set = 0;
     config->force_menu = 0;
     config->default_entry = 0;
+    config->default_id = NULL;
     config->quiet = 0;
     config->text_menu = 0;
     config->res_w = 0;
@@ -327,6 +329,10 @@ EFI_STATUS config_parse(config_t *config) {
     snapshots_apply(config);
 
     if (config->recovery_entries) add_recovery_entries(config);
+
+    /* default=<id>: match it now that discovery, the self-exclusion pass
+     * and every other step that adds, drops or reorders entries are done. */
+    loader_resolve_default(config);
 
     return EFI_SUCCESS;
 }

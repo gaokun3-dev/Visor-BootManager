@@ -117,6 +117,36 @@ static boot_entry_t* entry_by_id(boot_entry_t *entries, CHAR16 *want, UINTN *idx
     return NULL;
 }
 
+/**
+  Point default_entry at the entry default= names by ID.
+
+  Runs once config_parse() has every entry: discovery, the self-exclusion
+  pass and the generated entries can all add, drop or reorder entries, and
+  the ID stays with its entry where a position would not.  The ID is the one
+  LoaderEntries lists and LoaderEntryDefault matches (loader_entry_id()).
+  LoaderEntryDefault and LoaderEntryOneShot are applied later and still win.
+
+  @param  config  Parsed configuration; default_id is consumed.
+**/
+void loader_resolve_default(config_t *config) {
+    if (!config || !config->default_id) return;
+
+    UINTN idx = 0;
+    CHAR16 m[192];
+    if (entry_by_id(config->entries, config->default_id, &idx)) {
+        config->default_entry = idx;
+        SPrint(m, sizeof(m), L"config: default=%s is entry %d",
+               config->default_id, (int)idx);
+    } else {
+        config->default_entry = 0;
+        SPrint(m, sizeof(m), L"WARN: default=%s matches no entry ID - using entry 0",
+               config->default_id);
+    }
+    efi_log(m);
+    efi_free_pool(config->default_id);
+    config->default_id = NULL;
+}
+
 static UINT64 loader_feature_bits(config_t *config) {
     UINT64 f = LOADER_FEATURE_CONFIG_TIMEOUT
              | LOADER_FEATURE_CONFIG_TIMEOUT_ONESHOT

@@ -49,7 +49,12 @@
 #    0   boot the default entry immediately (skips the menu entirely)
 timeout=5
 
-# Index of the default entry (0-based, in the order entries appear below).
+# The default entry: its index (0-based, in the order entries appear below or
+# are discovered), or its entry ID as LoaderEntries lists it - the BLS .conf
+# name without .conf, otherwise the display name in lower case with other
+# characters turned into '-' (default=windows-boot-manager). An ID keeps naming
+# the same entry when another disk adds entries ahead of it; one that matches
+# nothing falls back to entry 0.
 default=0
 
 # Skip the menu and boot straight away. 1 = if only one entry exists, boot it; if
