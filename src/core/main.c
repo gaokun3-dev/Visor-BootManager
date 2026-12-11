@@ -112,7 +112,7 @@ static int autoboot_menu_requested(const config_t *config) {
     EFI_INPUT_KEY key;
     /* menu-disabled: the OS asked for no way into the menu on this boot.  The
      * keys are still drained, so a stray one cannot answer a later prompt. */
-    if (!config->menu_disabled && gaokun3_volume_held()) return 1;
+    if (!config->menu_disabled && gaokun3_volume_only_held()) return 1;
     while (!EFI_ERROR(ST->ConIn->ReadKeyStroke(ST->ConIn, &key))) {
         if (!config->menu_disabled && autoboot_key_matches(config, &key)) return 1;
     }

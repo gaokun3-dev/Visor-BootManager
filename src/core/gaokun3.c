@@ -14,25 +14,35 @@
 #include "efi_helpers.h"
 
 /* Calls mirrored from ButtonsDxe (BIOS 2.16, 5bd181db-...): PwrOn function at
- * 0x18 reads RESIN (vol-down) with (0, 1); PmicGpio function at 0x38 reads the
- * vol-up GPIO with (1, 5, 0), any value other than 1 meaning pressed. */
+ * 0x18 reads the power key with (0, 0) and RESIN (vol-down) with (0, 1);
+ * PmicGpio function at 0x38 reads the vol-up GPIO with (1, 5, 0), any value
+ * other than 1 meaning pressed. */
 static EFI_GUID pmic_pwron_guid = {0x9ba45b66, 0xefa4, 0x441c, {0xa3, 0xe4, 0xed, 0x22, 0x24, 0x78, 0x6b, 0xe2}};
 static EFI_GUID pmic_gpio_guid  = {0x4bc5c6d7, 0x4ca4, 0x8835, {0xd1, 0xbc, 0xd2, 0x9c, 0xc2, 0x02, 0x5d, 0x4a}};
 typedef EFI_STATUS (EFIAPI *pon_read_fn)(UINT32 pmic, UINT32 irq, BOOLEAN *on);
 typedef EFI_STATUS (EFIAPI *gpio_read_fn)(UINT32 pmic, UINT32 gpio, UINT32 kind, UINT8 *val);
 
-int gaokun3_volume_held(void) {
+int gaokun3_volume_only_held(void) {
     UINT8 *pwron = NULL, *gpio = NULL;
-    BOOLEAN resin = 0;
+    BOOLEAN power = 0, resin = 0;
     UINT8 level = 1;
-    EFI_STATUS s1 = EFI_NOT_FOUND, s2 = EFI_NOT_FOUND;
-    if (!EFI_ERROR(BS->LocateProtocol(&pmic_pwron_guid, NULL, (void **)&pwron)) && pwron)
-        s1 = (*(pon_read_fn *)(pwron + 0x18))(0, 1, &resin);
+    EFI_STATUS s0 = EFI_NOT_FOUND, s1 = EFI_NOT_FOUND, s2 = EFI_NOT_FOUND;
+    if (!EFI_ERROR(BS->LocateProtocol(&pmic_pwron_guid, NULL, (void **)&pwron)) && pwron) {
+        pon_read_fn pon_read = *(pon_read_fn *)(pwron + 0x18);
+        s0 = pon_read(0, 0, &power);
+        s1 = pon_read(0, 1, &resin);
+    }
     if (!EFI_ERROR(BS->LocateProtocol(&pmic_gpio_guid, NULL, (void **)&gpio)) && gpio)
         s2 = (*(gpio_read_fn *)(gpio + 0x38))(1, 5, 0, &level);
-    CHAR16 m[96];
-    SPrint(m, sizeof(m), L"gaokun3: vol-down %d (%r), vol-up level %d (%r)", (int)resin, s1, (int)level, s2);
+    CHAR16 m[128];
+    SPrint(m, sizeof(m), L"gaokun3: power %d (%r), vol-down %d (%r), vol-up level %d (%r)",
+           (int)power, s0, (int)resin, s1, (int)level, s2);
     efi_log(m);
+    /* Power + volume asks for the next stage's menu (gk3boot), not this one.
+     * Only a successful read counts as held, so a power key that cannot be
+     * read never blocks the volume keys. */
+    if (!EFI_ERROR(s0) && power)
+        return 0;
     return resin || level != 1;
 }
 
