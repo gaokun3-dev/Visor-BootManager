@@ -233,10 +233,8 @@ boot_entry_t* gui_run(gui_state_t *state) {
         status = ST->ConIn->ReadKeyStroke(ST->ConIn, &key);
         if (!EFI_ERROR(status)) {
             state->ss_last_input_ms = efi_get_tick();
-            if (key.ScanCode == GAOKUN3_SCAN_POWER) {
-                key.ScanCode = 0;
-                key.UnicodeChar = 0x0D;
-            }
+            /* Not in the entry editor, which takes typed text. */
+            if (!state->editing) gaokun3_power_as_enter(&key);
 
             if (state->timeout_active) { state->timeout_active = 0; need_redraw = 1; full_redraw = 1; }
 

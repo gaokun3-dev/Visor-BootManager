@@ -1,5 +1,6 @@
 /* text_menu.c - text-mode menu: the no-GOP fallback, always built */
 #include "text_menu_internal.h"
+#include "gaokun3.h"
 
 static const CHAR16 *PWR_LABEL[3] = { L"Shutdown", L"Reboot", L"Firmware" };
 
@@ -253,6 +254,7 @@ boot_entry_t* text_menu_run(gui_state_t *state) {
             continue;
         }
 
+        gaokun3_power_as_enter(&key);
         if (state->timeout_active) { state->timeout_active = 0; need_redraw = 1; }
 
         CHAR16 uc = key.UnicodeChar;

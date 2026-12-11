@@ -15,3 +15,14 @@ EFI_ABSOLUTE_POINTER_PROTOCOL *gaokun3_touch_open(void);
 
 /* The power key's short press arrives as this scan code (UEFI "Suspend"). */
 #define GAOKUN3_SCAN_POWER 0x0102
+
+/* Treat the power key's short press as Enter, so a device with no keyboard
+ * can confirm.  For loops where Enter picks the highlighted choice only: a
+ * prompt that takes typed text must not call it, or the power key would
+ * submit a half-typed line. */
+static inline void gaokun3_power_as_enter(EFI_INPUT_KEY *key) {
+    if (key->ScanCode == GAOKUN3_SCAN_POWER) {
+        key->ScanCode = 0;
+        key->UnicodeChar = 0x0D;
+    }
+}

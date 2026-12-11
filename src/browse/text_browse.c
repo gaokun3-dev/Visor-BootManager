@@ -1,5 +1,6 @@
 /* text_browse.c - file browser in the recovery shell (feature: filebrowse) */
 #include "text_menu_internal.h"
+#include "gaokun3.h"
 
 void list_dir(UINTN *row, UINTN rows, UINTN cols, CHAR16 *path) {
     CHAR16 *p = (path && path[0]) ? path : L"\\";
@@ -105,6 +106,7 @@ int browse_run(gui_state_t *state, UINTN rows, UINTN cols, CHAR16 *initial) {
             continue;
         }
 
+        gaokun3_power_as_enter(&key);
         if (key.UnicodeChar == 0x0D) {
             fb_entry_t *e = fb_cursor(&s);
             if (e && e->is_dir) {
