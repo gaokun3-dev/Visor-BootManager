@@ -129,6 +129,8 @@ typedef struct boot_entry {
     CHAR16 *cmdline;
     CHAR16 *uuid;
     UINTN index;
+    UINTN serial;           /* unique while Visor runs, never reused: tells an
+                               entry apart from a new one at the same address */
     int type;
     icon_t *icon;
     UINTN   icon_size;

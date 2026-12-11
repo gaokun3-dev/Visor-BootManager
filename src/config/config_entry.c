@@ -264,6 +264,9 @@ void bls_decrement(boot_entry_t *e) {
     }
 }
 
+/* Last boot_entry_t.serial handed out. */
+static UINTN entry_serial_next;
+
 boot_entry_t* config_add_entry(config_t *config,
                                       CHAR16 *name,
                                       CHAR16 *icon_path,
@@ -297,6 +300,7 @@ boot_entry_t* config_add_entry(config_t *config,
     entry->uuid = uuid;
     entry->type = type;
     entry->index = config->entry_count;
+    entry->serial = ++entry_serial_next;
     entry->icon = NULL;
     entry->icon_size = 0;
     entry->color = config->name_color;

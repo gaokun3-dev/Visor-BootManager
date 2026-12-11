@@ -65,6 +65,15 @@ static void step_menu_focus(gui_state_t *state, int dir) {
         state->selected = dir > 0 ? 0 : state->entry_count - 1;
 }
 
+/* Position of the entry with this serial in the list at `head`, or
+ * `fallback` when it is no longer there. */
+static UINTN entry_index_of(boot_entry_t *head, UINTN serial, UINTN fallback) {
+    UINTN i = 0;
+    for (boot_entry_t *e = head; e && serial; e = e->next, i++)
+        if (e->serial == serial) return i;
+    return fallback;
+}
+
 boot_entry_t* gui_run(gui_state_t *state) {
     EFI_STATUS status;
     EFI_INPUT_KEY key;
@@ -467,9 +476,18 @@ boot_entry_t* gui_run(gui_state_t *state) {
                 boot_entry_t *head = state->entries;
                 UINTN cnt = state->entry_count;
                 UINTN first = state->entry_count;
+                /* The poll may free entries, and a new entry may land where a
+                 * freed one was: remember the selected one by its serial. */
+                boot_entry_t *cur = entry_at(state, state->selected);
+                UINTN was = cur ? cur->serial : 0;
 
                 int mask = state->hotplug_poll(state->hotplug_ctx,
                                                &head, &cnt, &first);
+                /* Entries that went away before the selected one shift it
+                 * down; follow it, so the countdown still boots the entry
+                 * it was counting down for. */
+                if (mask & 2)
+                    state->selected = entry_index_of(head, was, state->selected);
                 if (mask == 1 && cnt > state->entry_count) {
                     gui_entries_added(state, head, cnt, first);
                 } else if (mask == 2) {
