@@ -64,10 +64,10 @@ jobs:
           sha256sum visor_aa64.efi
 
       # Laid out as \EFI\visor expects them: every icon and the logo, with
-      # LICENSE and CREDITS.md. No wallpaper: Visor shows one only when
-      # boot.conf names it with background=, which the gaokun3 installer
-      # does not write. Names, modes, owners and times are fixed so the same
-      # commit gives the same tar.
+      # LICENSE. No wallpaper: Visor shows one only when boot.conf names it
+      # with background=, which the gaokun3 installer does not write; nor
+      # CREDITS.md, which credits the wallpapers only. Names, modes, owners
+      # and times are fixed so the same commit gives the same tar.
       - name: ESP assets
         run: |
           set -euo pipefail
@@ -75,14 +75,14 @@ jobs:
           mkdir -p esp-assets/icons
           cp assets/icons/*.png esp-assets/icons/
           cp assets/logo.png esp-assets/
-          cp LICENSE CREDITS.md esp-assets/
+          cp LICENSE esp-assets/
           chmod 0755 esp-assets esp-assets/icons
-          chmod 0644 esp-assets/LICENSE esp-assets/CREDITS.md esp-assets/logo.png \
+          chmod 0644 esp-assets/LICENSE esp-assets/logo.png \
                      esp-assets/icons/*.png
           tar --format=ustar --sort=name --owner=0 --group=0 --numeric-owner \
               --mtime="@$(git log -1 --format=%ct)" \
               -C esp-assets -cf visor-esp-assets.tar \
-              LICENSE CREDITS.md logo.png icons
+              LICENSE logo.png icons
           tar -tvf visor-esp-assets.tar
           sha256sum visor-esp-assets.tar
 
