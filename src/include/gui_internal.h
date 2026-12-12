@@ -159,6 +159,8 @@ int path_anim_kind(CHAR16 *path);
 anim_t* gui_load_anim(CHAR16 *path, icon_t **first_out, UINTN sw, UINTN sh);
 int entry_own_color(gui_state_t *state, boot_entry_t *e, color_t *out);
 int gui_draw_background(gui_state_t *state);
+icon_t *bmp_decode(const UINT8 *data, UINTN size);
+int gui_fw_logo_place(const gui_state_t *state, UINTN *x, UINTN *y);
 int anim_tick(gui_state_t *state);
 static inline int power_on_right(const gui_state_t *state) {
     return state->power_position == POWER_POS_BOTTOMRIGHT ||

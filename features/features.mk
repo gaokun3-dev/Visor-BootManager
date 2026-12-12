@@ -35,6 +35,7 @@ FEAT_ALL := gui fade screensaver blur clock pointer editor accent \
 FEAT_gui_SRC          := gui/gui.c gui/gui_draw.c gui/gui_text.c \
                          gui/gui_card.c gui/gui_menu.c gui/gui_panels.c \
                          gui/gui_image.c gui/gui_background.c gui/gui_run.c \
+                         gui/gui_bgrt.c gui/bgrt.c \
                          gui/font_jetbrains.c decoders/png_decoder.c
 FEAT_gui_DEPS         :=
 FEAT_gui_STUB         := stub_gui.c

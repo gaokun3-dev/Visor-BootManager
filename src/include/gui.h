@@ -344,6 +344,11 @@ typedef struct gui_state {
 
     icon_t *background;
     CHAR16 *background_path;
+    /* The firmware's boot logo (ACPI BGRT, gui_bgrt.c): with no background
+     * picture it is the backdrop, drawn unscaled on black where the firmware
+     * drew it, so the menu comes up over the screen the firmware left. */
+    icon_t *fw_logo;
+    UINTN   fw_logo_x, fw_logo_y;
     /* Optional splash picture (splash_image in boot.conf).  When set the
      * splash frame is this image scaled to the screen instead of the composed
      * wallpaper/logo/title one. */
@@ -455,6 +460,10 @@ EFI_STATUS gui_init(gui_state_t *state);
 EFI_STATUS gui_set_mode(gui_state_t *state, UINTN want_w, UINTN want_h, int want_max);
 
 icon_t* gui_load_image(CHAR16 *path);
+
+/* Loads the firmware's boot logo into state->fw_logo once; logs why not when
+ * the firmware has no usable ACPI BGRT. */
+void gui_load_bgrt(gui_state_t *state);
 
 icon_t* gui_load_icon(CHAR16 *path);
 

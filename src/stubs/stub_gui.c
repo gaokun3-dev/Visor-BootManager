@@ -35,6 +35,10 @@ void gui_set_logo(gui_state_t *state, CHAR16 *path) {
     (void)state; (void)path;
 }
 
+void gui_load_bgrt(gui_state_t *state) {
+    (void)state;
+}
+
 void gui_set_splash(gui_state_t *state, CHAR16 *path) {
     (void)state; (void)path;
 }

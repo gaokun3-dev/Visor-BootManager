@@ -749,8 +749,9 @@ static CHAR16* text_prompt_password(CHAR16 *label) {
     /* The still splash goes up before the menu, the countdown and any
      * autoboot decision, so an enabled fast boot never shows the firmware's
      * text console - or a black screen - between Visor and the kernel.  It
-     * reuses the wallpaper, logo and title the menu would draw, so the frame
-     * the kernel paints over already looks like the boot splash.  Once a
+     * reuses the wallpaper, logo and title the menu would draw (over the
+     * firmware's boot logo, that logo alone), so the frame the kernel paints
+     * over already looks like the boot splash.  Once a
      * forced menu is requested, do not paint it again on the way back here. */
     if (!force_menu && fastboot && splash_on && !text_mode && !gui_closed) {
         if (config.splash_image && !gui.splash_img) {
@@ -761,8 +762,10 @@ static CHAR16* text_prompt_password(CHAR16 *label) {
             efi_log(L"main: splash - loading background image");
             gui_set_background(&gui, config.background);
             if (!gui.background)
-                efi_log(L"WARN: splash background failed to load/decode - using solid colour");
+                efi_log(L"WARN: splash background failed to load/decode - no background picture");
         }
+        if (!gui.splash_img && config.firmware_logo && !gui.background && !gui.bg_anim)
+            gui_load_bgrt(&gui);
         if (!gui.splash_img && gui.logo_mode != LOGO_MODE_OFF && !gui.logo)
             gui_set_logo(&gui, config.logo);
         gui_apply_accent(&gui);
@@ -833,11 +836,14 @@ select_entry:
             efi_log(L"main: loading background image");
             gui_set_background(&gui, config.background);
             if (!gui.background)
-                efi_log(L"WARN: background failed to load/decode - using solid colour");
+                efi_log(L"WARN: background failed to load/decode - no background picture");
             else
                 efi_log(L"main: background loaded");
             gui_apply_accent(&gui);
         }
+        if (!text_mode && !gui_closed && config.firmware_logo && !gui.background &&
+            !gui.bg_anim)
+            gui_load_bgrt(&gui);
 
         if (!text_mode && !gui_closed && gui.logo_mode != LOGO_MODE_OFF && !gui.logo) {
             efi_log(L"main: loading logo image");

@@ -72,6 +72,9 @@ typedef struct {
     accent_spec_t sp_g_text, sp_g_icons, sp_g_underline, sp_all;
     CHAR16 *font;
     CHAR16 *background;
+    /* With no background: draw the firmware's boot logo (ACPI BGRT) where
+     * the firmware drew it, instead of a solid bg_color. */
+    int     firmware_logo;
     /* Boot intro: media path, automatic deadline in ms, and what to do when
      * it finishes.  All inert unless intro_media is set. */
     CHAR16 *intro_media;

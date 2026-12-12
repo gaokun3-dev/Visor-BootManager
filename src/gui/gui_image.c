@@ -1,6 +1,80 @@
 /* gui_image.c - image and animation loading by file extension */
 #include "gui_internal.h"
 
+/* An uncompressed 24- or 32-bit bottom-up BMP in memory (a file, or the
+ * firmware's boot logo, gui_bgrt.c); every read stays within size bytes. */
+icon_t *bmp_decode(const UINT8 *data, UINTN size) {
+    if (size < 2) {
+        efi_log(L"  ERROR: image file is too small");
+        return NULL;
+    }
+    if (data[0] != 'B' || data[1] != 'M') {
+        efi_log(L"  ERROR: image is neither PNG nor BMP");
+        return NULL;
+    }
+
+    if (size < 54) {
+        efi_log(L"  ERROR: BMP header is truncated");
+        return NULL;
+    }
+
+    UINT32 width = rd32le(data + 18);
+    UINT32 height = rd32le(data + 22);
+    UINT16 bpp = rd16le(data + 28);
+    UINT32 compression = rd32le(data + 30);
+    UINT32 data_offset = rd32le(data + 10);
+
+    if (width == 0 || height == 0 || width > 8192 || height > 8192 ||
+        (UINT64)width * height > 16u * 1024u * 1024u ||
+        compression != 0 || (bpp != 24 && bpp != 32) || data_offset >= size) {
+        efi_log(L"  ERROR: unsupported or invalid BMP");
+        return NULL;
+    }
+
+    UINTN bytes_per_px = bpp / 8;
+    UINTN row_raw = 0, row_stride = 0, pixel_array_bytes = 0;
+    UINTN pixel_array_end = 0, pixel_count = 0, pixel_bytes = 0;
+    if (mul_overflow_uintn((UINTN)width, bytes_per_px, &row_raw) ||
+        add_overflow_uintn(row_raw, 3, &row_stride) ||
+        mul_overflow_uintn((UINTN)height, row_stride & ~(UINTN)3, &pixel_array_bytes) ||
+        add_overflow_uintn((UINTN)data_offset, pixel_array_bytes, &pixel_array_end) ||
+        pixel_array_end > size ||
+        mul_overflow_uintn((UINTN)width, (UINTN)height, &pixel_count) ||
+        mul_overflow_uintn(pixel_count, sizeof(UINT32), &pixel_bytes)) {
+        efi_log(L"  ERROR: BMP dimensions or pixel data are invalid");
+        return NULL;
+    }
+    row_stride &= ~(UINTN)3;
+
+    icon_t *icon = efi_allocate_pool(sizeof(icon_t));
+    if (!icon) {
+        return NULL;
+    }
+    icon->width = width;
+    icon->height = height;
+    icon->scaled_size = 0;
+    icon->scaled = NULL;
+    icon->pixels = efi_allocate_pool(pixel_bytes);
+    if (!icon->pixels) {
+        efi_free_pool(icon);
+        return NULL;
+    }
+
+    const UINT8 *src = data + data_offset;
+
+    for (UINTN y = 0; y < height; y++) {
+        const UINT8 *row = src + ((UINTN)height - 1 - y) * row_stride;
+        for (UINTN x = 0; x < width; x++) {
+            const UINT8 *pixel = row + x * bytes_per_px;
+
+            icon->pixels[y * width + x] = (0xFF << 24) | (pixel[2] << 16) | (pixel[1] << 8) | pixel[0];
+        }
+    }
+
+    return icon;
+}
+
+
 icon_t* gui_load_image(CHAR16 *path) {
     efi_log(L"  image: opening file");
     efi_log(path);
@@ -34,81 +108,7 @@ icon_t* gui_load_image(CHAR16 *path) {
         return icon;
     }
 
-    if (data[0] != 'B' || data[1] != 'M') {
-        efi_log(L"  ERROR: image is neither PNG nor BMP");
-        efi_free_pool(buf->data);
-        efi_free_pool(buf);
-        return NULL;
-    }
-
-    if (buf->size < 54) {
-        efi_log(L"  ERROR: BMP header is truncated");
-        efi_free_pool(buf->data);
-        efi_free_pool(buf);
-        return NULL;
-    }
-
-    UINT32 width = rd32le(data + 18);
-    UINT32 height = rd32le(data + 22);
-    UINT16 bpp = rd16le(data + 28);
-    UINT32 compression = rd32le(data + 30);
-    UINT32 data_offset = rd32le(data + 10);
-
-    if (width == 0 || height == 0 || width > 8192 || height > 8192 ||
-        (UINT64)width * height > 16u * 1024u * 1024u ||
-        compression != 0 || (bpp != 24 && bpp != 32) || data_offset >= buf->size) {
-        efi_log(L"  ERROR: unsupported or invalid BMP");
-        efi_free_pool(buf->data);
-        efi_free_pool(buf);
-        return NULL;
-    }
-
-    UINTN bytes_per_px = bpp / 8;
-    UINTN row_raw = 0, row_stride = 0, pixel_array_bytes = 0;
-    UINTN pixel_array_end = 0, pixel_count = 0, pixel_bytes = 0;
-    if (mul_overflow_uintn((UINTN)width, bytes_per_px, &row_raw) ||
-        add_overflow_uintn(row_raw, 3, &row_stride) ||
-        mul_overflow_uintn((UINTN)height, row_stride & ~(UINTN)3, &pixel_array_bytes) ||
-        add_overflow_uintn((UINTN)data_offset, pixel_array_bytes, &pixel_array_end) ||
-        pixel_array_end > buf->size ||
-        mul_overflow_uintn((UINTN)width, (UINTN)height, &pixel_count) ||
-        mul_overflow_uintn(pixel_count, sizeof(UINT32), &pixel_bytes)) {
-        efi_log(L"  ERROR: BMP dimensions or pixel data are invalid");
-        efi_free_pool(buf->data);
-        efi_free_pool(buf);
-        return NULL;
-    }
-    row_stride &= ~(UINTN)3;
-
-    icon_t *icon = efi_allocate_pool(sizeof(icon_t));
-    if (!icon) {
-        efi_free_pool(buf->data);
-        efi_free_pool(buf);
-        return NULL;
-    }
-    icon->width = width;
-    icon->height = height;
-    icon->scaled_size = 0;
-    icon->scaled = NULL;
-    icon->pixels = efi_allocate_pool(pixel_bytes);
-    if (!icon->pixels) {
-        efi_free_pool(icon);
-        efi_free_pool(buf->data);
-        efi_free_pool(buf);
-        return NULL;
-    }
-
-    UINT8 *src = data + data_offset;
-
-    for (UINTN y = 0; y < height; y++) {
-        UINT8 *row = src + ((UINTN)height - 1 - y) * row_stride;
-        for (UINTN x = 0; x < width; x++) {
-            UINT8 *pixel = row + x * bytes_per_px;
-
-            icon->pixels[y * width + x] = (0xFF << 24) | (pixel[2] << 16) | (pixel[1] << 8) | pixel[0];
-        }
-    }
-
+    icon_t *icon = bmp_decode(data, buf->size);
     efi_free_pool(buf->data);
     efi_free_pool(buf);
     return icon;

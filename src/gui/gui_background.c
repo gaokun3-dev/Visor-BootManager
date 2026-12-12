@@ -225,6 +225,39 @@ static void draw_still_background(gui_state_t *state, const icon_t *bg) {
     }
 }
 
+/* Where the firmware's boot logo (gui_bgrt.c) goes when it is the backdrop
+ * (no background picture): unscaled, where the firmware drew it; centred
+ * instead when that place is off this screen (resolution= gave Visor another
+ * mode). 0 when it is not the backdrop or does not fit on the screen. */
+int gui_fw_logo_place(const gui_state_t *state, UINTN *x, UINTN *y) {
+    const icon_t *l = state->fw_logo;
+    UINTN sw = state->screen_width, sh = state->screen_height;
+    if (!l || !l->pixels || state->bg_anim || (state->background && state->background->pixels) ||
+        !sw || !sh || l->width > sw || l->height > sh)
+        return 0;
+    UINTN px = state->fw_logo_x, py = state->fw_logo_y;
+    if (px > sw - l->width || py > sh - l->height) {
+        px = (sw - l->width) / 2;
+        py = (sh - l->height) / 2;
+    }
+    *x = px;
+    *y = py;
+    return 1;
+}
+
+/* The logo on black at (x, y), from gui_fw_logo_place(). */
+static void draw_firmware_logo(gui_state_t *state, UINTN x, UINTN y) {
+    const icon_t *l = state->fw_logo;
+    UINTN sw = state->screen_width;
+    gui_fill_rect(state, 0, 0, sw, state->screen_height, COLOR_BLACK);
+    for (UINTN r = 0; r < l->height; r++) {
+        UINT32 *dst = state->backbuffer + (y + r) * sw + x;
+        const UINT32 *src = l->pixels + r * l->width;
+        for (UINTN c = 0; c < l->width; c++)
+            dst[c] = src[c] | 0xFF000000u;
+    }
+}
+
 int gui_draw_background(gui_state_t *state) {
     UINTN dst_width  = state->screen_width;
     UINTN dst_height = state->screen_height;
@@ -253,6 +286,12 @@ int gui_draw_background(gui_state_t *state) {
 
     icon_t *bg = state->background;
     if (!bg || !bg->pixels || !bg->width || !bg->height) {
+        UINTN lx, ly;
+        if (gui_fw_logo_place(state, &lx, &ly)) {
+            draw_firmware_logo(state, lx, ly);
+            /* as the firmware left the screen: the menu does not dim it */
+            return 1;
+        }
 
         gui_fill_rect(state, 0, 0, state->screen_width, state->screen_height, state->bg_color);
         return 0;
@@ -355,10 +394,15 @@ int gui_draw_splash(gui_state_t *state) {
     if (logo_px < 24) logo_px = 24;
     if (logo_px > sw / 3) logo_px = sw / 3;
 
-    int have_logo  = state->logo && state->logo->pixels &&
+    /* Over the firmware's boot logo the splash is that screen as it was: no
+     * logo or title of Visor's on top of it. */
+    UINTN fw_x, fw_y;
+    int fw_frame   = gui_fw_logo_place(state, &fw_x, &fw_y);
+    int have_logo  = !fw_frame && state->logo && state->logo->pixels &&
                      state->logo_mode != LOGO_MODE_OFF;
     /* Same rule as the menu: a logo set to "only" replaces the title. */
-    int have_title = state->show_title && !(have_logo && state->logo_mode == LOGO_MODE_ONLY);
+    int have_title = !fw_frame && state->show_title &&
+                     !(have_logo && state->logo_mode == LOGO_MODE_ONLY);
     CHAR16 *title  = (state->title && state->title[0]) ? state->title : L"Visor";
     UINTN title_maxw = sw * 3 / 4;
     UINTN title_w  = have_title ? text_fit_width_px(title, title_px, title_maxw, NULL) : 0;

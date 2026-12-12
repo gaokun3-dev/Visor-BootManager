@@ -37,6 +37,17 @@ static UINTN row_center_y(gui_state_t *state, UINTN max_ei, UINTN name_px) {
     INTN half = (INTN)max_ei / 2;
     INTN above = half + 16;
     INTN below = half + 34 + (INTN)state->underline_thickness + (INTN)name_px;
+    /* Over the firmware's boot logo the row goes below the logo, not across
+     * it, when it fits there above the power icons; the selection card then
+     * starts gap pixels under the logo. */
+    UINTN lx, ly;
+    if (gui_fw_logo_place(state, &lx, &ly)) {
+        INTN gap = (INTN)clamp_uintn(ui_base(state) / 32, 16, 64);
+        INTN under = (INTN)(ly + state->fw_logo->height) + gap + above;
+        if (power_on_top(state) ? under + below <= (INTN)state->screen_height - 8
+                                : under + below <= state->pwr_y0 - 8)
+            return (UINTN)under;
+    }
     if (power_on_top(state) || center + below <= state->pwr_y0 - 8)
         return (UINTN)center;
     INTN adjusted = state->pwr_y0 - 8 - below;
@@ -635,8 +646,12 @@ void gui_draw_menu(gui_state_t *state, int partial) {
         { (INTN)row_top - pad - 2, (INTN)(name_y + name_px + pad) + 2 },
     };
     int band_count = 1;
+    /* "No boot entries found": mid-screen, or where the row goes when the
+     * firmware's boot logo is the backdrop, so it is not drawn across it */
+    UINTN fw_x, fw_y;
+    INTN mid = gui_fw_logo_place(state, &fw_x, &fw_y) ? (INTN)icon_cy
+                                                     : (INTN)state->screen_height / 2;
     if (!state->entry_count) {
-        INTN mid = (INTN)state->screen_height / 2;
         INTN msg_px = (INTN)default_aux_text_px(state);
         if (mid < bands[0].lo) bands[0].lo = mid;
         if (mid + msg_px + 4 > bands[0].hi) bands[0].hi = mid + msg_px + 4;
@@ -884,8 +899,7 @@ void gui_draw_menu(gui_state_t *state, int partial) {
 
     if (!state->entry_count)
         draw_text_centered_px(state, L"No boot entries found", 0, state->screen_width,
-                              (INTN)state->screen_height / 2, state->fg_color,
-                              default_aux_text_px(state));
+                              mid, state->fg_color, default_aux_text_px(state));
 
     if (ci_active && state->entry_count > 0) {
         boot_entry_t *se = ci_e;

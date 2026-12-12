@@ -461,7 +461,7 @@
     "splash": {
       "x-feature": "gui",
       "x-group": "boot",
-      "description": "Paint one still splash frame and leave it on screen through the handover instead of fading out, restoring text mode and printing to the console. It is meant for autoboot=1, where no menu appears: the machine then goes from the firmware straight to the distro's own splash with no black flash. Without splash_image the frame is composed from background, logo and title; with it, the picture is used as-is. The frame is only a picture - Visor cannot start plymouth, which lives in the initramfs - so pair it with quiet splash on the kernel command line if you want them to look continuous. Defaults to false.",
+      "description": "Paint one still splash frame and leave it on screen through the handover instead of fading out, restoring text mode and printing to the console. It is meant for autoboot=1, where no menu appears: the machine then goes from the firmware straight to the distro's own splash with no black flash. Without splash_image the frame is composed from background, logo and title (over the firmware's boot logo, see firmware_logo, it is that logo alone); with it, the picture is used as-is. The frame is only a picture - Visor cannot start plymouth, which lives in the initramfs - so pair it with quiet splash on the kernel command line if you want them to look continuous. Defaults to false.",
       "$ref": "#/$defs/bool",
       "default": false
     },
@@ -481,8 +481,15 @@
     "background": {
       "x-feature": "gui",
       "x-group": "background",
-      "description": "Path to a full-screen background image (PNG, BMP, GIF or MP4). The image is scaled to cover the screen and centered, with excess cropped to preserve the aspect ratio. Animated GIFs and MJPEG MP4s play in a loop. Omit for a solid backdrop.",
+      "description": "Path to a full-screen background image (PNG, BMP, GIF or MP4). The image is scaled to cover the screen and centered, with excess cropped to preserve the aspect ratio. Animated GIFs and MJPEG MP4s play in a loop. Omit for the firmware's boot logo (see firmware_logo) or a solid backdrop.",
       "$ref": "#/$defs/path"
+    },
+    "firmware_logo": {
+      "x-feature": "gui",
+      "x-group": "background",
+      "description": "With no usable background image (none set, or it cannot be loaded): draw the logo the firmware showed while it started (ACPI BGRT) on black, unscaled and where the firmware drew it, so the menu comes up over the screen the firmware left. The menu does not dim it, and the entry row moves below the logo when it fits there unless icon_y is set. The splash frame over it is that logo alone, without Visor's logo or title. Where the firmware's place would put the logo past the edge of the mode Visor uses (resolution=) it is centred; a logo larger than that mode, or firmware without a usable boot logo table, gets the solid bg_color backdrop, as with 0. Defaults to true.",
+      "$ref": "#/$defs/bool",
+      "default": true
     },
     "intro_media": {
       "x-feature": "intro",
@@ -535,7 +542,7 @@
       "x-aliases": [
         "background_color"
       ],
-      "description": "Solid backdrop color, used when no background image is set or the image cannot be loaded.",
+      "description": "Solid backdrop color, used when no background image is in use (none set, or it cannot be loaded) and the firmware's boot logo is not drawn (firmware_logo=0, or the firmware has no usable one).",
       "$ref": "#/$defs/colorSpec",
       "default": "#1A1A2E"
     },

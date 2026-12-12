@@ -284,6 +284,9 @@ EFI_STATUS gui_init(gui_state_t *state) {
 
     state->background = NULL;
     state->background_path = NULL;
+    state->fw_logo = NULL;
+    state->fw_logo_x = 0;
+    state->fw_logo_y = 0;
     state->bg_anim = NULL;
     state->browse = NULL;
     state->browse_status = NULL;

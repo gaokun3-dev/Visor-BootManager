@@ -75,7 +75,8 @@ autoboot=0
 
 # One still splash frame, painted as soon as the GUI is up and kept on screen all the
 # way through the handover. It draws the same background, logo and title the menu
-# would, so the kernel paints over an image that already looks like a boot splash
+# would (over the firmware's boot logo, see firmware_logo, that logo alone), so the
+# kernel paints over an image that already looks like a boot splash
 # instead of over a black screen or the text console. No fade-out, no mode switch,
 # no "Booting:" line. Made for autoboot=1, where no menu appears at all: the machine
 # then runs firmware -> this frame -> the distro's own splash.
@@ -90,7 +91,8 @@ autoboot=0
 # Visor's own VBG are recognised by content and only their first frame is used -
 # the splash is the still image the kernel paints over, not a clip that plays.
 # Nothing is drawn on top of it, so it is yours to design. Unset, the frame is
-# composed from background, logo and title instead. A picture that fails to
+# composed from background, logo and title instead (or is the firmware's boot
+# logo alone, see firmware_logo). A picture that fails to
 # decode falls back to the composed frame - never to a failed boot.
 #splash_image=\EFI\visor\splash.png
 
@@ -416,7 +418,8 @@ quiet=0
 #highlight_color=#7AA2F7
 # Countdown, hints and other dim labels.
 #info_color=on_surface_variant
-# Menu background fill, used when no background image is set.
+# Menu background fill, used when no background picture is in use and the
+# firmware's boot logo is not drawn (firmware_logo=0, or the firmware has none).
 # Alias: background_color.
 #bg_color=#1A1A2E
 
@@ -501,8 +504,9 @@ quiet=0
 # --- Background -------------------------------------------------------------
 # Full-screen background image (PNG, BMP, GIF or MP4). Visor scales it to cover
 # the screen and crops the excess at the center to preserve the aspect ratio.
-# Omit for a solid backdrop. Animated GIFs and MJPEG MP4s play in a loop; the
-# accent palette is taken from the first frame.
+# Omit for the firmware's boot logo (firmware_logo, below) or a solid backdrop.
+# Animated GIFs and MJPEG MP4s play in a loop; the accent palette is taken from
+# the first frame.
 #
 # Six wallpapers ship in \EFI\visor\backgrounds\:
 #   default.png        -
@@ -512,6 +516,19 @@ quiet=0
 #   bg3.png            - misty forest - isobe_toast
 #   bg4.png            - Rainwash - lobelia_(saclia)
 background=\EFI\visor\backgrounds\default.png
+
+# With no usable background picture (no background= line, or one that fails to
+# load), Visor draws the logo the firmware showed while it started (the ACPI BGRT
+# picture) on black, unscaled and where the firmware drew it, so the menu comes up
+# over the screen the firmware left. The menu does not dim it, and the entry row
+# moves below the logo when it fits there (icon_y= still wins). The splash frame
+# over it is that logo alone, without Visor's logo or title. Where the firmware's
+# place would put the logo past the edge of the mode Visor uses (resolution=) it
+# is centred; a logo larger than that mode, or firmware without the table, gets
+# the solid bg_color backdrop.
+#   1   use the firmware's boot logo (default)
+#   0   solid bg_color backdrop
+#firmware_logo=1
 
 # --- Boot intro --------------------------------------------------------------
 # An optional clip or still shown once before the menu. Unset by default, and

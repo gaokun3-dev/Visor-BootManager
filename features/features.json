@@ -57,6 +57,7 @@
         "reboot_icon",
         "firmware_icon",
         "background",
+        "firmware_logo",
         "bg_color",
         "highlight_color",
         "underline_color",
@@ -75,7 +76,7 @@
       "hotkeys": [],
       "cli": [],
       "section": "Menu appearance and input",
-      "size_kb": { "x86_64": 162, "aarch64": 149, "riscv64": 150 }
+      "size_kb": { "x86_64": 162, "aarch64": 162, "riscv64": 150 }
     },
     "fade": {
       "summary": "Fades and crossfades between menu states",

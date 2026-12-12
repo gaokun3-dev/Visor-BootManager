@@ -626,6 +626,8 @@ void gui_shutdown(gui_state_t *state) {
 
     free_icon(state->background);
     state->background = NULL;
+    free_icon(state->fw_logo);
+    state->fw_logo = NULL;
     anim_free(state->bg_anim);
     state->bg_anim = NULL;
     close_browser(state);

@@ -193,7 +193,7 @@ FONT    ?= /usr/share/fonts/TTF/JetBrainsMono-Regular.ttf
 FONT_PX ?= 128
 
 .PHONY: all clean install bakefont check-env check-reloc check-keys \
-        check-features list-features list-all-features list-all-features-deps \
+        check-features check-bgrt list-features list-all-features list-all-features-deps \
         FORCE
 
 all: check-env $(TARGET)
@@ -204,6 +204,14 @@ check-keys:
 
 check-features:
 	@python3 tools/check_features.py
+
+# Host test of the ACPI BGRT parser (src/gui/bgrt.c) with made-up tables.
+HOSTCC ?= cc
+check-bgrt:
+	@mkdir -p $(BUILD_DIR)
+	@$(HOSTCC) -std=c11 -Wall -Wextra -Werror -O2 -DBGRT_HOST_TEST -Isrc/include \
+	    -o $(BUILD_DIR)/test_bgrt tools/test_bgrt.c src/gui/bgrt.c
+	@$(BUILD_DIR)/test_bgrt
 
 list-features:
 	@echo "profile:  $(PROFILE)$(if $(FEATURES), + FEATURES=$(FEATURES))"
