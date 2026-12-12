@@ -23,6 +23,14 @@ static int power_action_uses_icon(gui_state_t *state, UINTN index, icon_t *icon)
 }
 
 void layout_power(gui_state_t *state) {
+    if (state->fw_layout) {
+        /* not on screen (gui_apply_fw_layout): no rectangles to draw, hit or
+         * steer around; the S / R / F / H keys still work */
+        for (UINTN i = 0; i < POWER_ACTION_COUNT; i++)
+            state->pwr_x[i] = state->pwr_y[i] = state->pwr_w[i] = state->pwr_h[i] = 0;
+        state->pwr_y0 = state->pwr_y1 = (INTN)state->screen_height;
+        return;
+    }
     UINTN th      = default_power_px(state);
     UINTN line_h  = th + 18;
     UINTN margin  = clamp_uintn(ui_base(state) / 26, 28, 46);
@@ -86,6 +94,7 @@ void layout_power(gui_state_t *state) {
 }
 
 void draw_power_actions(gui_state_t *state, int focus_idx, int live) {
+    if (state->fw_layout) return;
     UINTN th = default_power_px(state);
     icon_t *icon[POWER_ACTION_COUNT] = {
         state->shutdown_icon, state->reboot_icon, state->firmware_icon

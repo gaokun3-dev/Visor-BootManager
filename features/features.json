@@ -58,6 +58,7 @@
         "firmware_icon",
         "background",
         "firmware_logo",
+        "firmware_layout",
         "bg_color",
         "highlight_color",
         "underline_color",

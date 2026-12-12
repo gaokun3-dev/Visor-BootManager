@@ -349,6 +349,10 @@ typedef struct gui_state {
      * drew it, so the menu comes up over the screen the firmware left. */
     icon_t *fw_logo;
     UINTN   fw_logo_x, fw_logo_y;
+    /* Over that logo the menu is laid out like a firmware boot picker
+     * (firmware_layout, gui_apply_fw_layout): no header, no power actions on
+     * screen, names under the icons, the row near the bottom edge. */
+    int     fw_layout;
     /* Optional splash picture (splash_image in boot.conf).  When set the
      * splash frame is this image scaled to the screen instead of the composed
      * wallpaper/logo/title one. */
@@ -464,6 +468,10 @@ icon_t* gui_load_image(CHAR16 *path);
 /* Loads the firmware's boot logo into state->fw_logo once; logs why not when
  * the firmware has no usable ACPI BGRT. */
 void gui_load_bgrt(gui_state_t *state);
+
+/* With want set and the firmware's boot logo as the backdrop, switch the menu
+ * to the firmware-picker layout (state->fw_layout); otherwise leave it as is. */
+void gui_apply_fw_layout(gui_state_t *state, int want);
 
 icon_t* gui_load_icon(CHAR16 *path);
 

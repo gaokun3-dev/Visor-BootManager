@@ -39,6 +39,10 @@ void gui_load_bgrt(gui_state_t *state) {
     (void)state;
 }
 
+void gui_apply_fw_layout(gui_state_t *state, int want) {
+    (void)state; (void)want;
+}
+
 void gui_set_splash(gui_state_t *state, CHAR16 *path) {
     (void)state; (void)path;
 }

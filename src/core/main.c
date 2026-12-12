@@ -842,8 +842,10 @@ select_entry:
             gui_apply_accent(&gui);
         }
         if (!text_mode && !gui_closed && config.firmware_logo && !gui.background &&
-            !gui.bg_anim)
+            !gui.bg_anim) {
             gui_load_bgrt(&gui);
+            gui_apply_fw_layout(&gui, config.firmware_layout);
+        }
 
         if (!text_mode && !gui_closed && gui.logo_mode != LOGO_MODE_OFF && !gui.logo) {
             efi_log(L"main: loading logo image");

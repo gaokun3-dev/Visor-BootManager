@@ -8,6 +8,7 @@ static void wipe16(CHAR16 *s, UINTN n) {
 }
 
 static void move_menu_focus(gui_state_t *state, UINT16 scan) {
+    if (state->fw_layout && scan != SCAN_LEFT && scan != SCAN_RIGHT) return;
     if (scan == SCAN_LEFT || scan == SCAN_RIGHT) {
         int right = scan == SCAN_RIGHT;
         if (state->power_icons && state->focus != FOCUS_ENTRIES) {
@@ -47,6 +48,14 @@ static void move_menu_focus(gui_state_t *state, UINT16 scan) {
  * actions - so a device with only two volume keys can reach all of them. */
 static void step_menu_focus(gui_state_t *state, int dir) {
     UINTN last = state->power_icons ? POWER_HELP - 1 : POWER_ACTION_COUNT - 1;
+    if (state->fw_layout) {
+        /* the power actions are not on screen: the ring is the entries */
+        state->focus = FOCUS_ENTRIES;
+        if (state->entry_count)
+            state->selected = (state->selected + state->entry_count + (UINTN)(dir > 0 ? 1 : -1)) %
+                              state->entry_count;
+        return;
+    }
     if (state->focus == FOCUS_ENTRIES && state->entry_count) {
         if (dir > 0 && state->selected + 1 < state->entry_count)
             state->selected++;

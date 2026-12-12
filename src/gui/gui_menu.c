@@ -44,6 +44,13 @@ static UINTN row_center_y(gui_state_t *state, UINTN max_ei, UINTN name_px) {
     if (gui_fw_logo_place(state, &lx, &ly)) {
         INTN gap = (INTN)clamp_uintn(ui_base(state) / 32, 16, 64);
         INTN under = (INTN)(ly + state->fw_logo->height) + gap + above;
+        if (state->fw_layout) {
+            /* firmware-picker layout: the names end a margin above the
+             * bottom edge, but never higher up than right under the logo */
+            INTN low = (INTN)state->screen_height -
+                       (INTN)clamp_uintn(ui_base(state) / 16, 24, 120) - below;
+            return (UINTN)(low > under ? low : under);
+        }
         if (power_on_top(state) ? under + below <= (INTN)state->screen_height - 8
                                 : under + below <= state->pwr_y0 - 8)
             return (UINTN)under;
@@ -82,6 +89,7 @@ static UINTN nav_gap(UINTN spacing) {
 
 static UINTN row_spacing(gui_state_t *state, UINTN icon_size, UINTN width) {
     UINTN preferred = state->icon_spacing ? state->icon_spacing
+                    : state->fw_layout    ? clamp_uintn(icon_size / 3, 24, 64)
                                           : default_icon_spacing(state, icon_size);
     UINTN n = menu_page_size(state);
     if (n > state->entry_count) n = state->entry_count;

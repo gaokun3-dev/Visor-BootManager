@@ -75,6 +75,10 @@ typedef struct {
     /* With no background: draw the firmware's boot logo (ACPI BGRT) where
      * the firmware drew it, instead of a solid bg_color. */
     int     firmware_logo;
+    /* Over that logo: lay the menu out like a firmware boot picker (no
+     * header, no power actions on screen, names under the icons, the row
+     * near the bottom edge). */
+    int     firmware_layout;
     /* Boot intro: media path, automatic deadline in ms, and what to do when
      * it finishes.  All inert unless intro_media is set. */
     CHAR16 *intro_media;

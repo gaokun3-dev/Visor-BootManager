@@ -53,3 +53,17 @@ void gui_load_bgrt(gui_state_t *state) {
            (int)logo.index, (int)logo.count);
     efi_log(d);
 }
+
+void gui_apply_fw_layout(gui_state_t *state, int want) {
+    UINTN x, y;
+    if (!state || !want || !gui_fw_logo_place(state, &x, &y)) return;
+    /* the firmware's screen with a row of systems under its logo: no title or
+     * Visor logo, no power actions (their keys still work), the name under
+     * each icon instead of the name and path at the bottom */
+    state->fw_layout   = 1;
+    state->show_title  = 0;
+    state->logo_mode   = LOGO_MODE_OFF;
+    state->show_names  = 1;
+    state->center_info = 0;
+    efi_log(L"bgrt: firmware-picker layout (firmware_layout=1)");
+}

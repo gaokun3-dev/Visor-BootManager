@@ -529,6 +529,15 @@ background=\EFI\visor\backgrounds\default.png
 #   1   use the firmware's boot logo (default)
 #   0   solid bg_color backdrop
 #firmware_logo=1
+#
+# Over the firmware's boot logo the menu is laid out like a firmware boot
+# picker: no title or Visor logo, no power actions or help on screen (their
+# S / R / F / H keys still work, and Up / Down move only between the entries),
+# the name under each icon, and the row of entries centred near the bottom
+# edge, below the logo, with narrow spacing. icon_y= and icon_spacing= still win.
+#   1   firmware-picker layout (default)
+#   0   Visor's own layout over the logo
+#firmware_layout=1
 
 # --- Boot intro --------------------------------------------------------------
 # An optional clip or still shown once before the menu. Unset by default, and

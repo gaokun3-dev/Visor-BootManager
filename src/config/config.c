@@ -160,6 +160,7 @@ EFI_STATUS config_parse(config_t *config) {
     config->font = NULL;
     config->background = NULL;
     config->firmware_logo = 1;
+    config->firmware_layout = 1;
     config->intro_media = NULL;
     config->splash = 0;
     config->splash_image = NULL;
