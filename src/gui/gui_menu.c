@@ -31,12 +31,23 @@ static UINTN menu_name_size(gui_state_t *state) {
     return ui_base(state) <= 540 ? 16 : default_name_px(state);
 }
 
+/* From the row's centre line down to the bottom of the selection card. */
+static INTN row_below(gui_state_t *state, UINTN max_ei, UINTN name_px) {
+    return (INTN)max_ei / 2 + 34 + (INTN)state->underline_thickness + (INTN)name_px;
+}
+
+/* Firmware-picker layout: the band between the row and the bottom edge,
+ * which also holds the countdown. */
+static UINTN fw_bottom_band(gui_state_t *state) {
+    return clamp_uintn(ui_base(state) / 8, 48, 240);
+}
+
 static UINTN row_center_y(gui_state_t *state, UINTN max_ei, UINTN name_px) {
     if (state->icon_y) return state->icon_y;
     INTN center = (INTN)state->screen_height / 2;
     INTN half = (INTN)max_ei / 2;
     INTN above = half + 16;
-    INTN below = half + 34 + (INTN)state->underline_thickness + (INTN)name_px;
+    INTN below = row_below(state, max_ei, name_px);
     /* Over the firmware's boot logo the row goes below the logo, not across
      * it, when it fits there above the power icons; the selection card then
      * starts gap pixels under the logo. */
@@ -45,10 +56,9 @@ static UINTN row_center_y(gui_state_t *state, UINTN max_ei, UINTN name_px) {
         INTN gap = (INTN)clamp_uintn(ui_base(state) / 32, 16, 64);
         INTN under = (INTN)(ly + state->fw_logo->height) + gap + above;
         if (state->fw_layout) {
-            /* firmware-picker layout: the names end a margin above the
-             * bottom edge, but never higher up than right under the logo */
-            INTN low = (INTN)state->screen_height -
-                       (INTN)clamp_uintn(ui_base(state) / 16, 24, 120) - below;
+            /* firmware-picker layout: the selection card ends a band above
+             * the bottom edge, but never higher up than right under the logo */
+            INTN low = (INTN)state->screen_height - (INTN)fw_bottom_band(state) - below;
             return (UINTN)(low > under ? low : under);
         }
         if (power_on_top(state) ? under + below <= (INTN)state->screen_height - 8
@@ -948,7 +958,15 @@ void gui_draw_menu(gui_state_t *state, int partial) {
             INTN margin = menu_side_inset(state) + 30;
             INTN cx = right ? (INTN)state->screen_width - margin - cw : margin;
             INTN cy = (INTN)state->screen_height - 30 - (INTN)countdown_px;
-            if (state->power_icons && !power_on_top(state)) {
+            if (state->fw_layout) {
+                /* centred; in the band between the row and the bottom edge
+                 * unless icon_y put the row somewhere else */
+                INTN top = (INTN)icon_cy + row_below(state, max_ei, name_px);
+                INTN band = (INTN)state->screen_height - top;
+                cx = ((INTN)state->screen_width - cw) / 2;
+                if (!state->icon_y && band > (INTN)countdown_px)
+                    cy = top + (band - (INTN)countdown_px) / 2;
+            } else if (state->power_icons && !power_on_top(state)) {
                 INTN help_x = state->pwr_x[POWER_HELP];
                 cx = right ? help_x - 14 - cw : help_x + state->pwr_w[POWER_HELP] + 14;
                 if (state->clock_drawn && cx < state->clock_x + state->clock_w &&
