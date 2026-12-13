@@ -971,7 +971,7 @@
       "x-group": "boot",
       "description": "Suppress boot-progress text; hand off to the OS on a black screen.",
       "$ref": "#/$defs/bool",
-      "default": false
+      "default": true
     },
     "windows_bootnext": {
       "x-feature": "core",

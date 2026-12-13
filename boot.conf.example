@@ -170,8 +170,8 @@ autoboot=0
 #cmdline=root=PARTUUID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx rw quiet
 
 # 1 = suppress all boot-progress text (plain black screen during hand-off to
-# the OS instead of "Booting <name>..."). 0 = show progress text.
-quiet=0
+# the OS instead of "Booting <name>..."). 0 = show progress text. Default 1.
+quiet=1
 
 # Boot Windows through the firmware instead of chainloading it. When the
 # Windows entry is chosen, Visor looks up the firmware's own Boot#### entry for

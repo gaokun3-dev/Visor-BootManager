@@ -95,7 +95,9 @@ EFI_STATUS config_parse(config_t *config) {
     config->force_menu = 0;
     config->default_entry = 0;
     config->default_id = NULL;
-    config->quiet = 0;
+    /* gaokun3: no boot log over the screen between the menu and the next
+     * stage, which draws the firmware logo again. */
+    config->quiet = 1;
     config->text_menu = 0;
     config->res_w = 0;
     config->res_h = 0;
