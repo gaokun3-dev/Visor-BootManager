@@ -368,8 +368,11 @@ EFI_STATUS gui_init(gui_state_t *state) {
 
     gui_fill_rect(state, 0, 0, state->screen_width, state->screen_height, state->bg_color);
 
+    /* No present here: the first menu or splash frame covers the whole
+     * screen, and until then the firmware's screen (the boot logo on gaokun3)
+     * stays up instead of going black.  gui_fb_set_wc still writes the buffer
+     * when it times a linear framebuffer. */
     gui_fb_set_wc(state);
-    gui_present(state);
 
     return EFI_SUCCESS;
 }

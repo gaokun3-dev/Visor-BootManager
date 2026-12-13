@@ -345,8 +345,12 @@ static void main_gui_late_start(gui_state_t *gui, config_t *config) {
 /* Take the screen over for the code that is about to draw.  Until this runs
  * the firmware's own screen is still up, which is what a boot that shows no
  * menu and no splash wants to hand to the kernel. */
-static void console_takeover(void) {
-    ST->ConOut->ClearScreen(ST->ConOut);
+/* clear: wipe the console too.  The GUI path passes 0: its first frame covers
+ * the whole screen anyway, and over the firmware's boot logo (the gaokun3
+ * backdrop) a cleared screen in between is a black flash.  The text menu and
+ * the rescue shell clear the console themselves. */
+static void console_takeover(int clear) {
+    if (clear) ST->ConOut->ClearScreen(ST->ConOut);
     ST->ConOut->EnableCursor(ST->ConOut, FALSE);
     /* ClearScreen just erased the warning efi_log() printed when the first
      * write failed.  Say it again, otherwise the rest of the boot looks as if
@@ -365,7 +369,7 @@ static void main_gui_ensure(gui_state_t *gui, config_t *config, UINTN loader_pic
      * needs the cursor off and the log warning back.  Leaving the flag set
      * would make the handover suppress the console again after a menu. */
     if (*keep_firmware_screen) {
-        console_takeover();
+        console_takeover(config->text_menu);
         *keep_firmware_screen = 0;
     }
     if (config->text_menu) { *text_mode = 1; return; }
@@ -631,7 +635,7 @@ static CHAR16* text_prompt_password(CHAR16 *label) {
     int splash_on  = config.splash && config.splash_gui;
 
     if (!config.text_menu && (!fastboot || splash_on)) {
-        console_takeover();
+        console_takeover(0);
         efi_log(L"main: initialising GUI (locating GOP, allocating back buffer)");
         status = gui_init(&gui);
         if (EFI_ERROR(status)) {
@@ -645,7 +649,7 @@ static CHAR16* text_prompt_password(CHAR16 *label) {
             efi_log(L"main: GUI ready");
         }
     } else if (config.text_menu) {
-        console_takeover();
+        console_takeover(1);
         efi_log(L"main: text_menu=1 - no framebuffer needed");
         text_mode = 1;
         gui.selected = 0;
@@ -1060,7 +1064,7 @@ boot_selected:
                  * the password is typed over the vendor logo with the cursor
                  * still hidden and no cleared line to type on. */
                 if (keep_firmware_screen) {
-                    console_takeover();
+                    console_takeover(1);
                     keep_firmware_screen = 0;
                 }
                 pw = text_prompt_password(L"Password: ");

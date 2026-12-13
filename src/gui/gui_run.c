@@ -103,7 +103,10 @@ boot_entry_t* gui_run(gui_state_t *state) {
     INTN last_remaining = -2;
     int  need_redraw = 1;
     int  full_redraw = 1;
-    int  intro_fade = 1;
+    /* Over the firmware's boot logo the first frame replaces the screen the
+     * firmware left, logo in the same place: fading it in from black would
+     * only add a black flash. */
+    int  intro_fade = !(state->fw_logo && !state->background);
     int  countdown_shown = 0;
 
     state->ss_last_input_ms = efi_get_tick();
