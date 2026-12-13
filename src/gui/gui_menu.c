@@ -3,7 +3,7 @@
 
 static UINTN menu_page_size(gui_state_t *state) {
     UINTN fit = clamp_uintn(state->screen_width / 52, 1, 32);
-    return clamp_uintn(state->per_page ? state->per_page : 3, 1, fit);
+    return clamp_uintn(state->per_page ? state->per_page : 5, 1, fit);
 }
 
 void change_menu_page(gui_state_t *state, int step) {

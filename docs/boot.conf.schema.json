@@ -677,7 +677,7 @@
       "description": "Entries per page. When more exist, chevrons appear and paging cross-fades at anim_speed.",
       "type": "integer",
       "minimum": 1,
-      "default": 3
+      "default": 5
     },
     "fade_speed": {
       "x-feature": "fade",

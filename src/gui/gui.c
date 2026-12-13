@@ -191,7 +191,7 @@ EFI_STATUS gui_init(gui_state_t *state) {
     state->anim_frames = 12;
 
     state->selected = 0;
-    state->per_page = 3;
+    state->per_page = 5;
     state->prev_page = 0;
     state->prev_selected = 0;
     state->page_anim = 0;

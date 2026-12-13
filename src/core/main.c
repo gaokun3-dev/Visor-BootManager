@@ -134,7 +134,7 @@ static void main_apply_gui_config(gui_state_t *gui, config_t *config,
                                   UINTN loader_pick) {
     gui->entries         = config->entries;
     gui->entry_count     = config->entry_count;
-    gui->per_page        = config->entries_per_page ? config->entries_per_page : 3;
+    gui->per_page        = config->entries_per_page ? config->entries_per_page : 5;
     gui->timeout         = config->timeout;
     gui->bg_color        = config->bg_color;
     gui->fg_color        = config->fg_color;
