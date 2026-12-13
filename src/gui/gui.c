@@ -348,6 +348,13 @@ EFI_STATUS gui_init(gui_state_t *state) {
             ap->Reset(ap, FALSE);
             state->app = ap;
             state->has_pointer = 1;
+            /* Whatever the pointer holds now predates the menu: take it as
+             * the baseline so only later reports count as input. */
+            EFI_ABSOLUTE_POINTER_STATE st = {0};
+            ap->GetState(ap, &st);
+            state->ap_last_x = st.CurrentX;
+            state->ap_last_y = st.CurrentY;
+            state->ap_last_buttons = st.ActiveButtons;
         }
     }
 

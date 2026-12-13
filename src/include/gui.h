@@ -420,6 +420,8 @@ typedef struct gui_state {
     void   *app;
     int     has_pointer;
     int     absolute_down, relative_down;
+    UINT64  ap_last_x, ap_last_y;   /* last absolute report seen, see poll_pointer */
+    UINT32  ap_last_buttons;
     int     cursor_active;
     INTN    cursor_x, cursor_y;
     INTN    cur_prev_x, cur_prev_y;

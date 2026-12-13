@@ -60,7 +60,7 @@ int ss_input_pending(gui_state_t *state) {
         }
         if (state->app) {
             EFI_ABSOLUTE_POINTER_PROTOCOL *ap = state->app;
-            EFI_ABSOLUTE_POINTER_STATE st;
+            EFI_ABSOLUTE_POINTER_STATE st = {0};
             if (!EFI_ERROR(ap->GetState(ap, &st)) && (st.ActiveButtons & EFI_ABSP_TouchActive))
                 hit = 1;
         }
