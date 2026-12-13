@@ -487,7 +487,7 @@
     "firmware_logo": {
       "x-feature": "gui",
       "x-group": "background",
-      "description": "With no usable background image (none set, or it cannot be loaded): draw the logo the firmware showed while it started (ACPI BGRT) on black, unscaled and where the firmware drew it, so the menu comes up over the screen the firmware left. The menu does not dim it, and the entry row moves below the logo when it fits there unless icon_y is set. The splash frame over it is that logo alone, without Visor's logo or title. Where the firmware's place would put the logo past the edge of the mode Visor uses (resolution=) it is centred; a logo larger than that mode, or firmware without a usable boot logo table, gets the solid bg_color backdrop, as with 0. Defaults to true.",
+      "description": "With no usable background image (none set, or it cannot be loaded): draw the logo the firmware showed while it started (ACPI BGRT) on black, unscaled and where the firmware drew it, so the menu comes up over the screen the firmware left. The menu does not dim it, and the entry row moves below the logo when it fits there unless icon_y is set. The splash frame over it is that logo alone, without Visor's logo or title. Where the firmware's place would put the logo past the edge of the mode Visor uses (resolution=) it is centred; a logo larger than that mode, or firmware without a usable boot logo table, gets the solid bg_color backdrop, as with 0. Defaults to true. With this backdrop the menu comes up without a fade-in, and with quiet=1 a picked entry is booted with the logo alone left on screen (no fade-out, no Booting line), so the next stage can continue from it.",
       "$ref": "#/$defs/bool",
       "default": true
     },
@@ -682,7 +682,7 @@
     "fade_speed": {
       "x-feature": "fade",
       "x-group": "animation",
-      "description": "Full-screen fade speed for menu fade-in and boot/power fade-out, 1 (slow) to 10 (fast). Ignored when animation=0.",
+      "description": "Full-screen fade speed for menu fade-in and boot/power fade-out, 1 (slow) to 10 (fast). Ignored when animation=0. Over the firmware's boot logo the menu does not fade in, and with quiet=1 a boot does not fade out.",
       "type": "integer",
       "minimum": 1,
       "maximum": 10,
@@ -969,7 +969,7 @@
     "quiet": {
       "x-feature": "core",
       "x-group": "boot",
-      "description": "Suppress boot-progress text; hand off to the OS on a black screen.",
+      "description": "Suppress boot-progress text; hand off to the OS on a black screen, or with the firmware's boot logo left on screen when that logo is the backdrop (firmware_logo). 0 shows progress text after the usual fade-out.",
       "$ref": "#/$defs/bool",
       "default": true
     },

@@ -43,6 +43,11 @@ void gui_apply_fw_layout(gui_state_t *state, int want) {
     (void)state; (void)want;
 }
 
+int gui_present_fw_logo(gui_state_t *state) {
+    (void)state;
+    return 0;
+}
+
 void gui_set_splash(gui_state_t *state, CHAR16 *path) {
     (void)state; (void)path;
 }

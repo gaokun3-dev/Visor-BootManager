@@ -869,7 +869,8 @@ select_entry:
         menu_sound_stop();
         efi_log(L"main: menu closed");
         /* The menu painted over the splash frame: from here on the normal
-         * fade-out is the right handover again. */
+         * fade-out is the right handover again (over the firmware logo with
+         * quiet, the logo alone is handed over instead - see below). */
         splash_shown = 0;
     }
     retry_selected = 0;
@@ -902,7 +903,7 @@ select_entry:
     }
 
     if (action == VISOR_ACTION_SHUTDOWN) {
-        if (!text_mode) {
+        if (!text_mode && !gui_closed) {
             gui_fade_out(&gui);
             gui_shutdown(&gui);
         }
@@ -911,7 +912,7 @@ select_entry:
         return EFI_SUCCESS;
     }
     if (action == VISOR_ACTION_REBOOT) {
-        if (!text_mode) {
+        if (!text_mode && !gui_closed) {
             gui_fade_out(&gui);
             gui_shutdown(&gui);
         }
@@ -921,7 +922,7 @@ select_entry:
         return EFI_SUCCESS;
     }
     if (action == VISOR_ACTION_FIRMWARE) {
-        if (!text_mode) {
+        if (!text_mode && !gui_closed) {
             gui_fade_out(&gui);
             gui_shutdown(&gui);
         }
@@ -1148,12 +1149,14 @@ boot_selected:
     }
 
     /* Over the firmware's boot logo (the gaokun3 backdrop) the next stage shows
-     * that same logo again: hand over the logo alone, in place, instead of
-     * fading the menu out to black, so the screen goes menu -> logo rather than
-     * menu -> black -> logo.  Like a retained splash, the console is left
-     * alone and stays quiet. */
+     * that same logo again: with quiet (the default), hand over the logo alone,
+     * in place, instead of fading the menu out to black, so the screen goes
+     * menu -> logo rather than menu -> black -> logo.  Like a retained splash,
+     * the console is left alone; gui_shutdown() is skipped, so the recording is
+     * closed by cap_session_finish() below.  quiet=0 keeps the fade-out and the
+     * boot text for debugging. */
     int fw_logo_kept = 0;
-    if (!text_mode && !gui_closed && !splash_shown && gui_present_fw_logo(&gui)) {
+    if (config.quiet && !text_mode && !gui_closed && !splash_shown && gui_present_fw_logo(&gui)) {
         efi_log(L"main: firmware logo retained - handing it over without a fade-out");
         fw_logo_kept = 1;
         gui_closed = 1;

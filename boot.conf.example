@@ -170,7 +170,9 @@ autoboot=0
 #cmdline=root=PARTUUID=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx rw quiet
 
 # 1 = suppress all boot-progress text (plain black screen during hand-off to
-# the OS instead of "Booting <name>..."). 0 = show progress text. Default 1.
+# the OS instead of "Booting <name>..."; over the firmware's boot logo, see
+# firmware_logo, the logo stays up instead). 0 = show progress text, with the
+# usual fade-out before it. Default 1.
 quiet=1
 
 # Boot Windows through the firmware instead of chainloading it. When the
@@ -451,7 +453,9 @@ quiet=1
 #anim_speed=8
 
 # Full-screen fade speed for menu fade-in and boot/power fade-out, 1 (slow) ..
-# 10 (fast). Default 10. Ignored when animation=0.
+# 10 (fast). Default 10. Ignored when animation=0. Over the firmware's boot
+# logo the menu does not fade in, and with quiet=1 a boot does not fade out
+# (see firmware_logo).
 #fade_speed=10
 
 # --- Font sizes (in pixels; 0 / absent = sensible default) ------------------
@@ -528,7 +532,9 @@ background=\EFI\visor\backgrounds\default.png
 # over it is that logo alone, without Visor's logo or title. Where the firmware's
 # place would put the logo past the edge of the mode Visor uses (resolution=) it
 # is centred; a logo larger than that mode, or firmware without the table, gets
-# the solid bg_color backdrop.
+# the solid bg_color backdrop. With this backdrop the menu comes up without a
+# fade-in, and with quiet=1 a picked entry is booted with the logo alone left on
+# screen (no fade-out, no "Booting" line), so the next stage can continue from it.
 #   1   use the firmware's boot logo (default)
 #   0   solid bg_color backdrop
 #firmware_logo=1

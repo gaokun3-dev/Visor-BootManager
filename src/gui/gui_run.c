@@ -640,7 +640,9 @@ void gui_shutdown(gui_state_t *state) {
     /* Every way out of the menu - boot, shutdown, reboot, firmware, rescue -
      * lands here, and it is still before ExitBootServices, so this is where a
      * boot recording gets closed out. The fade-out has already been captured
-     * by the time we are called. */
+     * by the time we are called.  Exception: a boot handed over with the
+     * firmware logo or a splash retained skips this; main.c closes the
+     * recording with cap_session_finish() before visor_boot(). */
     cap_session_finish();
 
     boot_entry_t *entry = state->entries;
