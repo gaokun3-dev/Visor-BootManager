@@ -876,7 +876,8 @@ select_entry:
             text_mode = 1;
         }
         efi_fs_drivers_set_lazy(1);
-        action = text_recovery_run(&gui, NULL, EFI_SUCCESS, config.quiet);
+        /* Opened from the menu: no boot has run, so quiet hid nothing yet. */
+        action = text_recovery_run(&gui, NULL, EFI_SUCCESS, 0);
         if (action == VISOR_ACTION_RETRY) {
             boot_entry_t *pick = main_entry_at(&gui, gui.selected);
             if (pick) {
@@ -1178,7 +1179,7 @@ boot_selected:
     }
     if (splash_shown || keep_firmware_screen) visor_quiet = 1;
     efi_log_set_console(!visor_quiet);
-    efi_log(L"main: boot log streaming to console is active");
+    if (!visor_quiet) efi_log(L"main: boot log streaming to console is active");
     efi_log(selected->name);
     efi_log(L"main: final boot handoff sequence started");
 

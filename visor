@@ -856,7 +856,8 @@ EOF
             printf 'fail config invalid: %s\n' "$config_file"
             ok=0
         fi
-        if grep -Eiq '^[[:space:]]*quiet[[:space:]]*=[[:space:]]*(1|true|yes)' "$config_file"; then
+        # quiet defaults to 1: only an explicit quiet=0 turns it off
+        if ! grep -Eiq '^[[:space:]]*quiet[[:space:]]*=[[:space:]]*(0|false|no)' "$config_file"; then
             printf 'ok  quiet boot enabled; recovery will show captured logs after failure\n'
         fi
         if grep -Eiq '^[[:space:]]*luks[[:space:]]*=[[:space:]]*(1|true|yes)' "$config_file"; then
