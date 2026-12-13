@@ -651,7 +651,7 @@
     "default": {
       "x-feature": "discover",
       "x-group": "boot",
-      "description": "The default entry. Digits only: its 0-based index in the order entries appear in the file (or are discovered). Anything else: its entry ID as LoaderEntries lists it - the BLS .conf name without .conf, otherwise the display name in lower case with other characters turned into '-' (Windows Boot Manager is windows-boot-manager). An ID is matched once every entry is known, so it keeps naming the same entry when another volume or disk adds entries ahead of it; one that matches nothing falls back to entry 0. LoaderEntryDefault and LoaderEntryOneShot still take precedence.",
+      "description": "The default entry. Digits only: its 0-based index in the order entries appear in the file (or are discovered). Anything else: its entry ID as LoaderEntries lists it - the BLS .conf name without .conf, otherwise the display name in lower case with other characters turned into '-'; the discovered Windows entry is windows-boot-manager. An ID is matched once every entry is known, so it keeps naming the same entry when another volume or disk adds entries ahead of it; one that matches nothing falls back to entry 0. LoaderEntryDefault and LoaderEntryOneShot still take precedence.",
       "anyOf": [
         {
           "type": "integer",

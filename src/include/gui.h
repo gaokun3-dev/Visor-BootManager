@@ -124,6 +124,9 @@ typedef struct snapshot {
 typedef struct boot_entry {
     struct boot_entry *next;
     CHAR16 *name;
+    /* LoaderEntries ID when it is not derived (loader_entry_id()); owned,
+     * NULL for most entries */
+    CHAR16 *id;
     CHAR16 *icon_path;
     CHAR16 *kernel_path;
     CHAR16 *initrd_path;

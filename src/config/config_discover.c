@@ -387,6 +387,28 @@ static void dc_mark_scanned(EFI_HANDLE vol) {
     if (dc_scanned_n < 64) dc_scanned_vols[dc_scanned_n++] = vol;
 }
 
+/* The Windows Boot Manager at path (copied).  The menu calls it "Windows";
+ * its ID stays windows-boot-manager, the one default=, LoaderEntryDefault
+ * and LoaderEntryOneShot already name. */
+boot_entry_t *add_windows_entry(config_t *config, CHAR16 *path) {
+    CHAR16 *name = efi_strdup(L"Windows");
+    CHAR16 *icon = icon_path_for(L"windows.png");
+    CHAR16 *kernel = efi_strdup(path);
+    CHAR16 *id = efi_strdup(L"windows-boot-manager");
+    boot_entry_t *e = name && kernel && id
+                    ? config_add_entry(config, name, icon, kernel, NULL, NULL, NULL, 1, 0, 0)
+                    : NULL;
+    if (!e) {
+        free_char16(&name);
+        free_char16(&icon);
+        free_char16(&kernel);
+        free_char16(&id);
+        return NULL;
+    }
+    e->id = id;
+    return e;
+}
+
 static void detect_scan_volumes(config_t *config, int bls, int quick) {
     static CHAR16 *windows_paths[] = {
         L"\\EFI\\Microsoft\\Boot\\bootmgfw.efi",
@@ -414,21 +436,7 @@ static void detect_scan_volumes(config_t *config, int bls, int quick) {
         if (!windows_found) {
             for (int i = 0; windows_paths[i] != NULL; i++) {
                 if (efi_file_exists_root(root, windows_paths[i])) {
-                    CHAR16 *entry_name = efi_strdup(L"Windows Boot Manager");
-                    CHAR16 *entry_icon = icon_path_for(L"windows.png");
-                    CHAR16 *entry_path = efi_strdup(windows_paths[i]);
-                    if (!entry_name || !entry_path) {
-                        free_char16(&entry_name);
-                        free_char16(&entry_icon);
-                        free_char16(&entry_path);
-                    } else if (config_add_entry(config, entry_name, entry_icon,
-                                         entry_path, NULL, NULL, NULL, 1, 0, 0)) {
-                        windows_found = 1;
-                    } else {
-                        free_char16(&entry_name);
-                        free_char16(&entry_icon);
-                        free_char16(&entry_path);
-                    }
+                    if (add_windows_entry(config, windows_paths[i])) windows_found = 1;
                     break;
                 }
             }

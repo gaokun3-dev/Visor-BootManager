@@ -87,6 +87,7 @@ static CHAR16* id_from_name(CHAR16 *name) {
 
 CHAR16* loader_entry_id(boot_entry_t *entry) {
     if (!entry) return NULL;
+    if (entry->id) return efi_strdup(entry->id);
 
     if (entry->deployments && entry->deploy_count) {
         UINTN sel = entry->deploy_sel < entry->deploy_count ? entry->deploy_sel : 0;

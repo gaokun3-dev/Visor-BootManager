@@ -226,16 +226,7 @@ static int hp_scan_step(config_t *config, int *done) {
         };
         for (int i = 0; win_paths[i]; i++) {
             if (!efi_file_exists_root(root, win_paths[i])) continue;
-            CHAR16 *entry_name = efi_strdup(L"Windows Boot Manager");
-            CHAR16 *entry_icon = icon_path_for(L"windows.png");
-            CHAR16 *entry_path = efi_strdup(win_paths[i]);
-            if (!entry_name || !entry_path ||
-                !config_add_entry(config, entry_name, entry_icon,
-                                  entry_path, NULL, NULL, NULL, 1, 0, 0)) {
-                free_char16(&entry_name);
-                free_char16(&entry_icon);
-                free_char16(&entry_path);
-            }
+            add_windows_entry(config, win_paths[i]);
             break;
         }
         hp_cur_stage++;

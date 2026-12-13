@@ -19,6 +19,7 @@ static void free_snapshots(snapshot_t *snaps, UINTN count);
 void free_entry_contents(boot_entry_t *e) {
     if (!e) return;
     if (e->name)      efi_free_pool(e->name);
+    if (e->id)        efi_free_pool(e->id);
     if (e->icon_path) efi_free_pool(e->icon_path);
 
     if (e->deployments) {
@@ -283,6 +284,7 @@ boot_entry_t* config_add_entry(config_t *config,
     if (!entry) { efi_log(L"ERROR: out of memory adding boot entry"); return NULL; }
 
     entry->name = name ? name : efi_strdup(L"Unknown");
+    entry->id = NULL;
     if (!entry->name) {
         efi_free_pool(entry);
         efi_log(L"ERROR: out of memory naming boot entry");

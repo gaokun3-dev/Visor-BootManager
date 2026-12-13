@@ -52,7 +52,8 @@ timeout=5
 # The default entry: its index (0-based, in the order entries appear below or
 # are discovered), or its entry ID as LoaderEntries lists it - the BLS .conf
 # name without .conf, otherwise the display name in lower case with other
-# characters turned into '-' (default=windows-boot-manager). An ID keeps naming
+# characters turned into '-'; the discovered Windows entry is
+# windows-boot-manager (default=windows-boot-manager). An ID keeps naming
 # the same entry when another disk adds entries ahead of it; one that matches
 # nothing falls back to entry 0.
 default=0

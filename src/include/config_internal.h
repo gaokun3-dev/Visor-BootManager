@@ -41,6 +41,7 @@ int ends_with_ci(CHAR16 *s, const CHAR16 *suf);
 CHAR16* icon_path_for(const CHAR16 *file);
 CHAR16* distro_icon(CHAR16 *hint);
 int scan_uki_dir(config_t *config, EFI_FILE_PROTOCOL *root, CHAR16 *dir);
+boot_entry_t *add_windows_entry(config_t *config, CHAR16 *path);
 int is_kernel_name(CHAR16 *name);
 int entry_takes_default_cmdline(CHAR16 *kernel_path, int type);
 extern int dc_foreign_volume;
