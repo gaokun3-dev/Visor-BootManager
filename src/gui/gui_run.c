@@ -104,6 +104,7 @@ boot_entry_t* gui_run(gui_state_t *state) {
     int  need_redraw = 1;
     int  full_redraw = 1;
     int  intro_fade = 1;
+    int  countdown_shown = 0;
 
     state->ss_last_input_ms = efi_get_tick();
 
@@ -159,11 +160,22 @@ boot_entry_t* gui_run(gui_state_t *state) {
             }
         }
 
+        /* Only a full redraw draws the countdown line, and it sits outside the
+         * bands a partial one restores. However the countdown stopped (a key,
+         * the pointer), the next frame has to be a full one, or the last
+         * "Booting in" stays on screen. */
+        if (countdown_shown && !state->timeout_active) {
+            need_redraw = full_redraw = 1;
+            countdown_shown = 0;
+        }
+
         if (need_redraw) {
             INTN ghost_y = cursor_lift(state);
             if (state->help_open || cap_overlay_live(state) ||
                 state->version_mode || state->snap_mode) full_redraw = 1;
             gui_draw_menu(state, !full_redraw);
+            if (full_redraw)
+                countdown_shown = state->timeout_active && state->timeout > 0;
             if (state->editing) draw_editor_overlay(state);
 
             if (state->cap_mode == 3 && state->cap_gif) {
