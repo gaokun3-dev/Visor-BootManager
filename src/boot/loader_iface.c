@@ -156,6 +156,7 @@ static UINT64 loader_feature_bits(config_t *config) {
              | LOADER_FEATURE_BOOT_COUNTING
              | LOADER_FEATURE_XBOOTLDR
              | LOADER_FEATURE_LOAD_DRIVER
+             | LOADER_FEATURE_DEVICETREE
              | LOADER_FEATURE_MENU_DISABLED;
 
     /* timeout= in boot.conf takes precedence over LoaderConfigTimeout, so do
