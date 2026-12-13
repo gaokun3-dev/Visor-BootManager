@@ -140,9 +140,13 @@ autoboot=0
 # (\EFI\BOOT\BOOTx64.EFI).  These options let Visor repair the damage
 # automatically at every startup.  Nothing is written when there is nothing
 # to fix, and removable media are always left untouched.
+# This MateBook E Go (gaokun3) build has both switches off by default: its
+# installer puts Visor at \EFI\BOOT\BOOTAA64.EFI and decides what the
+# firmware boots, so Visor leaves NVRAM and \EFI\BOOT alone - also when
+# boot.conf is missing or cannot be read.
 
-# Master switch. 0 = skip the entire self-heal pass.
-#selfheal=1
+# Master switch. 1 = run the self-heal pass at every startup.
+#selfheal=0
 
 # NVRAM Boot-entry policy.
 #   off    - never touch NVRAM variables.
@@ -161,8 +165,8 @@ autoboot=0
 
 # Re-copy the running Visor binary to the default fallback path at startup.
 # Windows feature updates and 24H2 may replace \EFI\BOOT\BOOTx64.EFI with
-# a copy of bootmgfw.efi; this restores it.
-#restore_fallback=1
+# a copy of bootmgfw.efi; this restores it. Only runs with selfheal=1.
+#restore_fallback=0
 
 # Global default kernel command line. Applied to any entry that does not set its
 # own cmdline/options - including auto-detected raw kernels (which otherwise have

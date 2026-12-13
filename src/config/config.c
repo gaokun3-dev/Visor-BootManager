@@ -108,9 +108,12 @@ EFI_STATUS config_parse(config_t *config) {
     config->remember_last_deployment = 0;
     config->state_storage = VISOR_STATE_NVRAM;
     config->bls_sort_key_order = BLS_SORT_KEY_LEXICAL_ASCENDING;
-    config->selfheal = 1;
+    /* On the MateBook E Go the installer decides what the firmware boots:
+     * a boot.conf that is missing or cannot be read must not have Visor
+     * rewrite Boot####, BootOrder or \EFI\BOOT on every startup. */
+    config->selfheal = 0;
     config->selfheal_order = NVSH_ORDER_ENSURE;
-    config->restore_fallback = 1;
+    config->restore_fallback = 0;
     config->recovery_entries = 0;
     config->snapshots_mode = 1;
     config->autoboot = 0;

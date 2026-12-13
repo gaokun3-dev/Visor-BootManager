@@ -1060,16 +1060,16 @@
     "restore_fallback": {
       "x-feature": "discover",
       "x-group": "boot",
-      "description": "Re-copy the running Visor binary to the architecture's default UEFI boot path under \\EFI\\BOOT at startup.",
+      "description": "Re-copy the running Visor binary to the architecture's default UEFI boot path under \\EFI\\BOOT at startup. Only runs with selfheal=1.",
       "$ref": "#/$defs/bool",
-      "default": true
+      "default": false
     },
     "selfheal": {
       "x-feature": "selfheal",
       "x-group": "boot",
-      "description": "Master switch for the boot-time NVRAM and fallback self-heal pass. 0 = disabled; 1 = run at every startup (default).",
+      "description": "Master switch for the boot-time NVRAM and fallback self-heal pass. 0 = disabled (default in this MateBook E Go build); 1 = run at every startup.",
       "$ref": "#/$defs/bool",
-      "default": true
+      "default": false
     },
     "selfheal_order": {
       "x-feature": "selfheal",
