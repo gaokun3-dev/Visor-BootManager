@@ -117,8 +117,11 @@ boot_entry_t* gui_run(gui_state_t *state) {
         if (state->sound_poll) state->sound_poll();
 
         if (state->screensaver && state->ss_level != SS_LEVEL_AWAKE) {
-            if (ss_input_pending(state)) {
+            int ss_in = ss_input_pending(state);
+            if (ss_in) {
                 int was_blank = (state->ss_level == SS_LEVEL_BLANK);
+                /* A key or a mouse woke it: someone is at the menu. */
+                if (ss_in == 2) gaokun3_ec_wdt_stop();
                 ss_wake(state);
                 ss_transition_to_menu(state, was_blank);
                 need_redraw = 0;
@@ -250,7 +253,16 @@ boot_entry_t* gui_run(gui_state_t *state) {
             int menu_rd = 0;
             int help_was_open = state->help_open;
             int pr = poll_pointer(state, &menu_rd);
-            if (pr || menu_rd) state->ss_last_input_ms = efi_get_tick();
+            /* The gaokun3 panel answers every poll with the last report it
+             * holds (never EFI_NOT_READY), and poll_pointer takes the first
+             * one of the boot for a move: only a later change counts as
+             * someone at the menu. */
+            static int pointer_polled;
+            if (pr || menu_rd) {
+                state->ss_last_input_ms = efi_get_tick();
+                if (pointer_polled) gaokun3_ec_wdt_stop();
+            }
+            pointer_polled = 1;
             if (help_was_open != state->help_open) need_redraw = full_redraw = 1;
             if (pr == 1) {
                 state->running = 0;
@@ -267,6 +279,8 @@ boot_entry_t* gui_run(gui_state_t *state) {
         status = ST->ConIn->ReadKeyStroke(ST->ConIn, &key);
         if (!EFI_ERROR(status)) {
             state->ss_last_input_ms = efi_get_tick();
+            /* The menu may now wait for longer than the firmware's 60 s. */
+            gaokun3_ec_wdt_stop();
             /* Not in the entry editor, which takes typed text. */
             if (!state->editing) gaokun3_power_as_enter(&key);
 
@@ -603,6 +617,7 @@ EFI_STATUS gui_prompt_password(gui_state_t *state, CHAR16 *title, CHAR16 *hint,
             efi_sleep(30);
             continue;
         }
+        gaokun3_ec_wdt_stop();
 
         int r = editor_key(state, &key);
         if (r == 1) { accepted = 1; running = 0; }

@@ -193,7 +193,7 @@ FONT    ?= /usr/share/fonts/TTF/JetBrainsMono-Regular.ttf
 FONT_PX ?= 128
 
 .PHONY: all clean install bakefont check-env check-reloc check-keys \
-        check-features check-bgrt list-features list-all-features list-all-features-deps \
+        check-features check-bgrt check-gaokun3-ec list-features list-all-features list-all-features-deps \
         FORCE
 
 all: check-env $(TARGET)
@@ -212,6 +212,13 @@ check-bgrt:
 	@$(HOSTCC) -std=c11 -Wall -Wextra -Werror -O2 -DBGRT_HOST_TEST -Isrc/include \
 	    -o $(BUILD_DIR)/test_bgrt tools/test_bgrt.c src/gui/bgrt.c
 	@$(BUILD_DIR)/test_bgrt
+
+# Host test of the EC boot-watchdog frames and replies (src/core/gaokun3_ec.c).
+check-gaokun3-ec:
+	@mkdir -p $(BUILD_DIR)
+	@$(HOSTCC) -std=c11 -Wall -Wextra -Werror -O2 -DGAOKUN3_EC_HOST_TEST -Isrc/include \
+	    -o $(BUILD_DIR)/test_gaokun3_ec tools/test_gaokun3_ec.c src/core/gaokun3_ec.c
+	@$(BUILD_DIR)/test_gaokun3_ec
 
 list-features:
 	@echo "profile:  $(PROFILE)$(if $(FEATURES), + FEATURES=$(FEATURES))"

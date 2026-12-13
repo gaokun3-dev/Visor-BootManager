@@ -112,9 +112,17 @@ static int autoboot_menu_requested(const config_t *config) {
     EFI_INPUT_KEY key;
     /* menu-disabled: the OS asked for no way into the menu on this boot.  The
      * keys are still drained, so a stray one cannot answer a later prompt. */
-    if (!config->menu_disabled && gaokun3_volume_only_held()) return 1;
+    /* Asking for the menu is user input: stop the EC's boot watchdog, so the
+     * menu can wait for longer than the firmware's 60 s. */
+    if (!config->menu_disabled && gaokun3_volume_only_held()) {
+        gaokun3_ec_wdt_stop();
+        return 1;
+    }
     while (!EFI_ERROR(ST->ConIn->ReadKeyStroke(ST->ConIn, &key))) {
-        if (!config->menu_disabled && autoboot_key_matches(config, &key)) return 1;
+        if (!config->menu_disabled && autoboot_key_matches(config, &key)) {
+            gaokun3_ec_wdt_stop();
+            return 1;
+        }
     }
     return 0;
 }
@@ -439,6 +447,7 @@ static CHAR16* text_prompt_password(CHAR16 *label) {
     for (;;) {
         EFI_STATUS ks = ST->ConIn->ReadKeyStroke(ST->ConIn, &key);
         if (EFI_ERROR(ks)) { BS->Stall(30000); continue; }
+        gaokun3_ec_wdt_stop();
 
         if (key.UnicodeChar == 0x0D) break;
         if (key.UnicodeChar == 0x1B) {
@@ -807,6 +816,7 @@ select_entry:
             /* The key that skipped the splash also cancels the menu
              * countdown - the user is already waiting and just said so. */
             gui.timeout_active = 0;
+            gaokun3_ec_wdt_stop();
         } else if (intro_result == INTRO_FINISHED) {
             intro_boot = config.intro_boot;
         }

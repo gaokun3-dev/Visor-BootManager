@@ -46,7 +46,7 @@ int ss_input_pending(gui_state_t *state) {
     EFI_INPUT_KEY k;
     while (!EFI_ERROR(uefi_call_wrapper(ST->ConIn->ReadKeyStroke, 2,
                                        ST->ConIn, &k)))
-        hit = 1;
+        hit = 2;
 
     if (state->mouse_enabled && state->has_pointer) {
         if (state->spp) {
@@ -55,13 +55,13 @@ int ss_input_pending(gui_state_t *state) {
             while (!EFI_ERROR(sp->GetState(sp, &st))) {
                 if (st.RelativeMovementX || st.RelativeMovementY ||
                     st.RelativeMovementZ || st.LeftButton || st.RightButton)
-                    hit = 1;
+                    hit = 2;
             }
         }
         if (state->app) {
             EFI_ABSOLUTE_POINTER_PROTOCOL *ap = state->app;
             EFI_ABSOLUTE_POINTER_STATE st;
-            if (!EFI_ERROR(ap->GetState(ap, &st)) && (st.ActiveButtons & EFI_ABSP_TouchActive))
+            if (!EFI_ERROR(ap->GetState(ap, &st)) && (st.ActiveButtons & EFI_ABSP_TouchActive) && !hit)
                 hit = 1;
         }
     }

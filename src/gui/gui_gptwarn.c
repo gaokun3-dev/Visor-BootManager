@@ -1,5 +1,6 @@
 /* gui_gptwarn.c - GPT damage warning and repair screen (feature: gptrepair) */
 #include "gui_internal.h"
+#include "gaokun3.h"
 
 static void gptw_close(gui_state_t *state) {
     gpt_result_free(&state->gptw_res);
@@ -414,6 +415,8 @@ void gpt_warn_run(gui_state_t *state) {
                       : (cap_overlay_live(state) ? 12 : 30));
             continue;
         }
+        /* The dialog may now stay up for longer than the firmware's 60 s. */
+        gaokun3_ec_wdt_stop();
         dirty = 1;
         CHAR16 u = key.UnicodeChar;
         int esc = (u == 0x1B || (u == 0x00 && key.ScanCode == 0x17));

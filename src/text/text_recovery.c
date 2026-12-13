@@ -1,5 +1,6 @@
 /* text_recovery.c - text-mode recovery shell (feature: recovery) */
 #include "text_menu_internal.h"
+#include "gaokun3.h"
 
 static UINTN log_lines_from_buffer(efi_file_buffer_t *buf, UINTN *starts, UINTN max_lines) {
     if (!buf || !buf->data || !buf->size || !starts || !max_lines) return 0;
@@ -765,6 +766,9 @@ int text_recovery_run(gui_state_t *state, boot_entry_t *failed,
         }
         EFI_STATUS ks = ST->ConIn->ReadKeyStroke(ST->ConIn, &key);
         if (EFI_ERROR(ks)) { efi_sleep(30); continue; }
+        /* The shell may now be used for longer than the firmware's 60 s.
+         * The log pager and the commands are reached only from here. */
+        gaokun3_ec_wdt_stop();
 
         CHAR16 uc = key.UnicodeChar;
         CHAR16 upper = uc;

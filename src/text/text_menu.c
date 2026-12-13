@@ -256,6 +256,8 @@ boot_entry_t* text_menu_run(gui_state_t *state) {
             continue;
         }
 
+        /* The menu may now wait for longer than the firmware's 60 s. */
+        gaokun3_ec_wdt_stop();
         gaokun3_power_as_enter(&key);
         if (state->timeout_active) { state->timeout_active = 0; need_redraw = 1; }
 

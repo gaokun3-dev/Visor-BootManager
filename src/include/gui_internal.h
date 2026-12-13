@@ -119,6 +119,9 @@ void gui_fade_in_current(gui_state_t *state);
 void gui_crossfade(gui_state_t *state, UINT32 *from, UINT32 *to);
 int ss_wake(gui_state_t *state);
 int ss_tick(gui_state_t *state);
+/* Drains pending input: 0 none, 2 a key or a relative pointer, 1 only an
+ * absolute pointer whose current state shows a touch (a panel that repeats
+ * its last report can look like this with nobody at it). */
 int ss_input_pending(gui_state_t *state);
 void gui_fill_rect(gui_state_t *state, UINTN x, UINTN y, UINTN w, UINTN h, color_t color);
 void fill_rect_alpha(gui_state_t *state, INTN x, INTN y, INTN w, INTN h,
