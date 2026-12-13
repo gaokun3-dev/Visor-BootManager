@@ -78,8 +78,9 @@ autoboot=0
 # and touch panel:
 #   * With autoboot=1, a volume key (up or down) held while Visor starts opens
 #     the menu, like the autoboot_key. The firmware only reports keys pressed
-#     after Visor runs, so Visor reads the key level once, without waiting:
-#     hold the key from power-on until the menu shows.
+#     after Visor runs, so Visor reads the key level without waiting, when it
+#     starts and again just before it boots: hold the key from power-on until
+#     the menu shows.
 #   * Power held together with the volume key is not that request: Visor boots
 #     as if nothing were held and leaves power + volume to the next stage
 #     (gk3boot's own menu). The power key counts only while it is held, not
