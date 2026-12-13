@@ -346,6 +346,7 @@ static inline int rect_contains(const gui_rect_t *r, INTN x, INTN y) {
     return point_in(x, y, r->x, r->y, r->w, r->h);
 }
 int poll_pointer(gui_state_t *state, int *menu_redraw);
+void gui_open_absolute_pointer(gui_state_t *state);
 #define CAP_TOAST_FADE_MS  500
 void cap_set_toast(gui_state_t *state, const CHAR16 *msg,
                           const CHAR16 *detail, int is_err);
