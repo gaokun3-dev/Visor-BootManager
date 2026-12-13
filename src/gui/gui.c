@@ -44,6 +44,7 @@ static int gui_has_linear_fb(gui_state_t *state) {
 
 void gui_present(gui_state_t *state) {
     if (!state->backbuffer) return;
+    state->presented = 1;
 
     if (state->fb_fast) {
         blit_rows(state, 0, (INTN)state->screen_height);
@@ -68,6 +69,7 @@ void gui_present(gui_state_t *state) {
 
 void gui_present_band(gui_state_t *state, INTN y, INTN h) {
     if (!state->backbuffer) return;
+    state->presented = 1;
     if (y < 0) { h += y; y = 0; }
     if (h <= 0) return;
     if (y + h > (INTN)state->screen_height) h = (INTN)state->screen_height - y;
@@ -110,6 +112,7 @@ static void gui_fb_set_wc(gui_state_t *state) {
     arch_clock_init();
     UINT64 t0 = arch_now_us();
     blit_rows(state, 0, (INTN)state->screen_height);
+    state->presented = 1;    /* the timing blit put the buffer on screen */
     UINT64 dt = arch_now_us() - t0;
     state->fb_fast = (dt < FB_FAST_THRESHOLD_US) ? 1 : 0;
 
@@ -365,6 +368,7 @@ EFI_STATUS gui_init(gui_state_t *state) {
     state->blur_valid = 0;
     state->bg_gen = 0;
     state->scene_valid = 0;
+    state->presented = 0;
 
     gui_fill_rect(state, 0, 0, state->screen_width, state->screen_height, state->bg_color);
 

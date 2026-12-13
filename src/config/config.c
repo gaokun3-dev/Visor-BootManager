@@ -3,9 +3,9 @@
 #include "loader_iface.h"
 
 /**
- * Read boot.conf after the initial console checkpoint, before any log write.
+ * Read boot.conf before any log write and before any console checkpoint.
  *
- * The remaining startup checkpoints can be switched off without making the
+ * The startup checkpoints can be switched on or off without making the
  * config unreadable for everything else, which is why this is an early pass:
  * both flags come out of one read of the file - the file log (log=, boot_log=,
  * file_log=, no_log=) and the checkpoints (checkpoints=, startup_text=).
@@ -14,7 +14,7 @@
  * checkpoints= keeps the firmware's screen free of text (gaokun3).
  *
  * @param[out] file_log   1 when boot.log should be written, 0 when disabled.
- * @param[out] checkpoints 1 when the remaining startup lines should be printed.
+ * @param[out] checkpoints 1 when the startup lines should be printed.
  */
 
 void config_early_flags(int *file_log, int *checkpoints) {

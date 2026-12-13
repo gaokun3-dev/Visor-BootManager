@@ -354,8 +354,9 @@ static void console_takeover(int clear) {
     ST->ConOut->EnableCursor(ST->ConOut, FALSE);
     /* ClearScreen just erased the warning efi_log() printed when the first
      * write failed.  Say it again, otherwise the rest of the boot looks as if
-     * the log is simply empty.  Logging stays off: no retry here. */
-    if (efi_log_write_failed())
+     * the log is simply empty.  Logging stays off: no retry here.  Without a
+     * clear the first warning is still on screen. */
+    if (clear && efi_log_write_failed())
         efi_print(L"WARN: boot.log could not be written - this boot is console only\r\n");
 }
 
@@ -377,6 +378,8 @@ static void main_gui_ensure(gui_state_t *gui, config_t *config, UINTN loader_pic
 
     EFI_STATUS status = gui_init(gui);
     if (EFI_ERROR(status)) {
+        /* The rest of this boot is text: the GUI path left the console uncleared. */
+        ST->ConOut->ClearScreen(ST->ConOut);
         efi_log(L"WARN: gui_init failed - showing the text menu instead");
         efi_print(L"Graphics unavailable - using text menu\r\n");
         *text_mode = 1;
@@ -474,8 +477,9 @@ static CHAR16* text_prompt_password(CHAR16 *label) {
     /**
      * efi_main - bring up logging, the GUI and the menu, then boot an entry.
      *
-     * The first console checkpoint precedes config I/O. Later checkpoints
-     * follow the config setting and identify logging and menu setup stages.
+     * The console checkpoints follow the config setting (off by default, on
+     * when boot.conf cannot be read) and identify logging and menu setup
+     * stages; nothing is printed before boot.conf is read.
      * Console output is itself a firmware call and may fail to return.
      *
      * @param image_handle this image's handle
@@ -640,6 +644,8 @@ static CHAR16* text_prompt_password(CHAR16 *label) {
         status = gui_init(&gui);
         if (EFI_ERROR(status)) {
             efi_log(L"WARN: gui_init failed (no GOP or out of memory) - falling back to text mode");
+            /* The rest of this boot is text: console_takeover(0) left the console uncleared. */
+            ST->ConOut->ClearScreen(ST->ConOut);
             efi_print(L"Graphics unavailable - using text menu\r\n");
             text_mode = 1;
             gui.selected = 0;

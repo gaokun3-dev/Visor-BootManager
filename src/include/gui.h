@@ -247,6 +247,9 @@ typedef struct gui_state {
 
     UINT32 *scene_cache;
     int     scene_valid;
+    /* Something was presented since gui_init().  Until then the screen is the
+     * one the firmware left (gui_init() no longer presents its black frame). */
+    int     presented;
 
     UINT32 *blur_cache;
     UINT32 *blur_line;

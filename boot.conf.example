@@ -104,15 +104,16 @@ autoboot=0
 #       frame - and the key that opens the menu still works, it just starts the
 #       GUI on demand.
 # The same GUI-less path is taken whenever autoboot=1 with splash=0: Visor draws
-# no menu and never clears the framebuffer. The initial checkpoint still prints;
-# later checkpoints are controlled by the checkpoints= option below.
+# no menu and never clears the framebuffer. Startup checkpoint text is
+# controlled by the checkpoints= option below (off by default).
 #splash_gui=1
 
 # Startup checkpoints on the console: "Visor loading... boot.conf checked",
 # "opening boot.log" and "log ready, reading the boot clock". Console output
 # only; these lines are not written to boot.log. Off by default, so nothing is
 # printed over the firmware's screen; set 1 when a machine freezes before the
-# menu. They are printed anyway if reading boot.conf fails.
+# menu. They are printed anyway if reading boot.conf fails; a hang inside that
+# read itself leaves no checkpoint, since nothing is printed before it.
 # (alias: startup_text)
 #checkpoints=0
 
@@ -354,8 +355,9 @@ quiet=1
 # Write diagnostics to \EFI\visor\boot.log. Logging is append-only; the file is
 # trimmed to the last few sessions only once it grows past ~128 KiB, and only
 # after the config is parsed, so a boot that hangs early never destroys the
-# previous boot's log. Set this to 0 if Visor stops after "Visor loading..." on
-# firmware with a broken ESP write path. This key is read before any log write.
+# previous boot's log. Set this to 0 if Visor stops after "Visor loading..."
+# (shown with checkpoints=1) on firmware with a broken ESP write path. This key
+# is read before any log write.
 # Aliases: boot_log, file_log. Inverse alias: no_log=1.
 #log=1
 

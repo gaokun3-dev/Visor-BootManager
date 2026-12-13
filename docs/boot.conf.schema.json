@@ -468,7 +468,7 @@
     "splash_gui": {
       "x-feature": "gui",
       "x-group": "boot",
-      "description": "Whether the fast path may bring the GUI up just to paint the splash. 1 (default) initialises the framebuffer and draws it; 0 skips GUI initialisation entirely, leaving the firmware framebuffer until the kernel takes over. Only matters when splash=1 and autoboot=1. The same GUI-less path is taken whenever autoboot=1 with splash=0. The initial startup checkpoint still prints; later checkpoint text is controlled by checkpoints.",
+      "description": "Whether the fast path may bring the GUI up just to paint the splash. 1 (default) initialises the framebuffer and draws it; 0 skips GUI initialisation entirely, leaving the firmware framebuffer until the kernel takes over. Only matters when splash=1 and autoboot=1. The same GUI-less path is taken whenever autoboot=1 with splash=0. Startup checkpoint text is controlled by checkpoints (off by default).",
       "$ref": "#/$defs/bool",
       "default": true
     },
@@ -1020,7 +1020,7 @@
       "x-feature": "core",
       "x-group": "boot",
       "x-aliases": ["startup_text"],
-      "description": "Print the startup checkpoints (Visor loading... boot.conf checked, opening boot.log, log ready) on the console; these lines are not written to boot.log. Off by default, so nothing is printed over the firmware's screen. The checkpoints are printed anyway if the config read returns an error.",
+      "description": "Print the startup checkpoints (Visor loading... boot.conf checked, opening boot.log, log ready) on the console; these lines are not written to boot.log. Off by default, so nothing is printed over the firmware's screen. The checkpoints are printed anyway if the config read returns an error; a hang inside that read leaves no checkpoint, since nothing is printed before it.",
       "$ref": "#/$defs/bool",
       "default": false
     },
