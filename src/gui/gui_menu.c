@@ -57,13 +57,16 @@ static UINTN row_center_y(gui_state_t *state, UINTN max_ei, UINTN name_px) {
         INTN under = (INTN)(ly + state->fw_logo->height) + gap + above;
         if (state->fw_layout) {
             /* firmware-picker layout: the selection card ends a band above
-             * the bottom edge, but never higher up than right under the logo */
+             * the bottom edge, but never higher up than right under the logo;
+             * a logo too tall for that leaves the row where it goes without
+             * one */
             INTN low = (INTN)state->screen_height - (INTN)fw_bottom_band(state) - below;
-            return (UINTN)(low > under ? low : under);
-        }
-        if (power_on_top(state) ? under + below <= (INTN)state->screen_height - 8
-                                : under + below <= state->pwr_y0 - 8)
+            INTN pos = low > under ? low : under;
+            if (pos + below <= (INTN)state->screen_height - 8) return (UINTN)pos;
+        } else if (power_on_top(state) ? under + below <= (INTN)state->screen_height - 8
+                                       : under + below <= state->pwr_y0 - 8) {
             return (UINTN)under;
+        }
     }
     if (power_on_top(state) || center + below <= state->pwr_y0 - 8)
         return (UINTN)center;

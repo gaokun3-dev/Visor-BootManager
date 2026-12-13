@@ -391,10 +391,10 @@ static void dc_mark_scanned(EFI_HANDLE vol) {
  * its ID stays windows-boot-manager, the one default=, LoaderEntryDefault
  * and LoaderEntryOneShot already name. */
 boot_entry_t *add_windows_entry(config_t *config, CHAR16 *path) {
-    CHAR16 *name = efi_strdup(L"Windows");
+    CHAR16 *name = efi_strdup(WINDOWS_ENTRY_NAME);
     CHAR16 *icon = icon_path_for(L"windows.png");
     CHAR16 *kernel = efi_strdup(path);
-    CHAR16 *id = efi_strdup(L"windows-boot-manager");
+    CHAR16 *id = efi_strdup(WINDOWS_ENTRY_ID);
     boot_entry_t *e = name && kernel && id
                     ? config_add_entry(config, name, icon, kernel, NULL, NULL, NULL, 1, 0, 0)
                     : NULL;

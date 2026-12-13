@@ -36,7 +36,9 @@ void left_line(UINTN row, UINTN cols, UINTN attr, const CHAR16 *text) {
 }
 
 static void entry_line(boot_entry_t *e, UINTN i, CHAR16 *out, UINTN out_bytes) {
-    const CHAR16 *suffix = (e->type == 1) ? L"  (Windows)" : L"";
+    /* not after a name that already says so */
+    const CHAR16 *suffix = (e->type == 1 && efi_strcmp(e->name, WINDOWS_ENTRY_NAME) != 0)
+                         ? L"  (Windows)" : L"";
     if (i < 9)
         SPrint(out, out_bytes, L"%d.  %s%s", (int)(i + 1), e->name, suffix);
     else

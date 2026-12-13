@@ -255,7 +255,9 @@ static void main_apply_gui_config(gui_state_t *gui, config_t *config,
         if (last) {
             UINTN i = 0;
             for (boot_entry_t *e = gui->entries; e; e = e->next, i++) {
-                if (efi_strcmp(e->name, last) == 0) { gui->selected = i; break; }
+                int was_windows = e->id && efi_strcmp(e->id, WINDOWS_ENTRY_ID) == 0 &&
+                                  efi_strcmp(last, WINDOWS_ENTRY_OLD_NAME) == 0;
+                if (efi_strcmp(e->name, last) == 0 || was_windows) { gui->selected = i; break; }
             }
             efi_free_pool(last);
             efi_log(L"main: remember_last - preselected previously booted entry");

@@ -121,6 +121,14 @@ typedef struct snapshot {
     CHAR16 *cmdline;
 } snapshot_t;
 
+/* The Windows Boot Manager entry that discovery adds (add_windows_entry()):
+ * shown as "Windows", ID windows-boot-manager.  It used to be named
+ * "Windows Boot Manager", which a remember_last value saved by an older Visor
+ * may still hold. */
+#define WINDOWS_ENTRY_NAME     L"Windows"
+#define WINDOWS_ENTRY_ID       L"windows-boot-manager"
+#define WINDOWS_ENTRY_OLD_NAME L"Windows Boot Manager"
+
 typedef struct boot_entry {
     struct boot_entry *next;
     CHAR16 *name;

@@ -139,7 +139,8 @@ void draw_help_overlay(gui_state_t *state) {
     boot_entry_t *entry = entry_at(state, state->selected);
     int panel_open = state->version_mode || state->snap_mode;
     int has_panels = entry && (entry->deploy_count > 1 || entry->snap_count > 0);
-    int help_navigation = state->power_icons && !panel_open;
+    /* the firmware-picker layout has no power actions or Help to move to */
+    int help_navigation = state->power_icons && !state->fw_layout && !panel_open;
     const key_hint_t rows[] = {
         { L"V", has_panels ? L"Cycle available panels" : L"No alternate panels" },
         { entry || help_navigation ? L"Left / Right" : NULL,
