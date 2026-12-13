@@ -489,17 +489,14 @@ static CHAR16* text_prompt_password(CHAR16 *label) {
         RT = system_table->RuntimeServices;
         IH = image_handle;
 
-        /* Print before the config read can enter filesystem firmware. This
-         * first checkpoint cannot depend on the file we are about to read.
-         * If it never appears, console output or earlier startup may hang. */
-        efi_print(L"Visor loading... reading boot.conf\r\n");
-
-        /* boot.conf controls file logging and the remaining checkpoints. */
+        /* boot.conf controls file logging and the checkpoints.  They are off
+         * unless it asks for them (or cannot be read), so nothing is printed
+         * over the firmware's screen before that read (gaokun3). */
         int early_file_log = 1, early_checkpoints = 1;
         config_early_flags(&early_file_log, &early_checkpoints);
 
         if (early_checkpoints)
-            efi_print(L"Visor: boot.conf checked\r\n");
+            efi_print(L"Visor loading... boot.conf checked\r\n");
 
         /* Every step below up to the GUI touches the ESP through the FAT
          * driver, and that driver may itself ask RT->GetTime for file

@@ -10,7 +10,8 @@
  * both flags come out of one read of the file - the file log (log=, boot_log=,
  * file_log=, no_log=) and the checkpoints (checkpoints=, startup_text=).
  * If the file cannot be read at all, both stay on: an unreadable config is
- * exactly when a visible trail is worth having.
+ * exactly when a visible trail is worth having.  A readable one without
+ * checkpoints= keeps the firmware's screen free of text (gaokun3).
  *
  * @param[out] file_log   1 when boot.log should be written, 0 when disabled.
  * @param[out] checkpoints 1 when the remaining startup lines should be printed.
@@ -26,7 +27,7 @@ void config_early_flags(int *file_log, int *checkpoints) {
     if (!buf) return;
 
     int enabled = 1;
-    int points = 1;
+    int points = 0;
     int in_entry = 0;
     CHAR16 *start = buf;
     while (*start) {
@@ -167,7 +168,7 @@ EFI_STATUS config_parse(config_t *config) {
     config->splash = 0;
     config->splash_image = NULL;
     config->splash_gui = 1;
-    config->checkpoints = 1;
+    config->checkpoints = 0;
     config->intro_duration = 2000;
     config->intro_loop = 0;
     config->intro_auto_continue = 1;

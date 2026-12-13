@@ -1020,9 +1020,9 @@
       "x-feature": "core",
       "x-group": "boot",
       "x-aliases": ["startup_text"],
-      "description": "Print later startup checkpoints (boot.conf checked, opening boot.log, log ready) on the console; these lines are not written to boot.log. On by default. Visor loading... reading boot.conf always prints before config I/O, even when checkpoints=0. Later checkpoints stay enabled if the config read returns an error.",
+      "description": "Print the startup checkpoints (Visor loading... boot.conf checked, opening boot.log, log ready) on the console; these lines are not written to boot.log. Off by default, so nothing is printed over the firmware's screen. The checkpoints are printed anyway if the config read returns an error.",
       "$ref": "#/$defs/bool",
-      "default": true
+      "default": false
     },
     "remember_last": {
       "x-feature": "discover",

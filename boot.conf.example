@@ -108,14 +108,13 @@ autoboot=0
 # later checkpoints are controlled by the checkpoints= option below.
 #splash_gui=1
 
-# "Visor loading... reading boot.conf" always prints before config I/O, so a
-# blocked config read leaves a checkpoint. This switch controls later console
-# checkpoints: "boot.conf checked", "opening boot.log", and "log ready, reading
-# the boot clock". Console output only; these lines are not written to boot.log.
-# On by default. Set 0 to suppress the later lines, including during fastboot;
-# the initial line still prints. Later lines stay on if reading boot.conf fails.
+# Startup checkpoints on the console: "Visor loading... boot.conf checked",
+# "opening boot.log" and "log ready, reading the boot clock". Console output
+# only; these lines are not written to boot.log. Off by default, so nothing is
+# printed over the firmware's screen; set 1 when a machine freezes before the
+# menu. They are printed anyway if reading boot.conf fails.
 # (alias: startup_text)
-#checkpoints=1
+#checkpoints=0
 
 # Remember the last-booted entry and preselect it next time. When on, this
 # overrides default=. 0 = always honour default=. (alias: remember)
