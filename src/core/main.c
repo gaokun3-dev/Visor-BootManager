@@ -1147,6 +1147,18 @@ boot_selected:
         goto select_entry;
     }
 
+    /* Over the firmware's boot logo (the gaokun3 backdrop) the next stage shows
+     * that same logo again: hand over the logo alone, in place, instead of
+     * fading the menu out to black, so the screen goes menu -> logo rather than
+     * menu -> black -> logo.  Like a retained splash, the console is left
+     * alone and stays quiet. */
+    int fw_logo_kept = 0;
+    if (!text_mode && !gui_closed && !splash_shown && gui_present_fw_logo(&gui)) {
+        efi_log(L"main: firmware logo retained - handing it over without a fade-out");
+        fw_logo_kept = 1;
+        gui_closed = 1;
+    }
+
     if (!text_mode && !gui_closed && !splash_shown) {
         gui_fade_out(&gui);
         gui_shutdown(&gui);
@@ -1182,9 +1194,10 @@ boot_selected:
     visor_quiet = config.quiet;
     if (visor_quiet) {
         efi_log(L"main: quiet mode - suppressing console output");
-        if (!splash_shown && !keep_firmware_screen) ST->ConOut->ClearScreen(ST->ConOut);
+        if (!splash_shown && !keep_firmware_screen && !fw_logo_kept)
+            ST->ConOut->ClearScreen(ST->ConOut);
     }
-    if (splash_shown || keep_firmware_screen) visor_quiet = 1;
+    if (splash_shown || keep_firmware_screen || fw_logo_kept) visor_quiet = 1;
     efi_log_set_console(!visor_quiet);
     if (!visor_quiet) efi_log(L"main: boot log streaming to console is active");
     efi_log(selected->name);
@@ -1207,7 +1220,7 @@ boot_selected:
     if (config.loader_vars)
         loader_mark_selected(selected);
 
-    if (!splash_shown && !keep_firmware_screen) {
+    if (!splash_shown && !keep_firmware_screen && !fw_logo_kept) {
         efi_print(L"Booting: ");
         efi_print(selected->name);
         efi_print(L"\r\n");

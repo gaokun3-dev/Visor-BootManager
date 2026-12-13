@@ -461,3 +461,13 @@ int anim_tick(gui_state_t *state) {
     state->scene_valid = 0;
     return 1;
 }
+
+int gui_present_fw_logo(gui_state_t *state) {
+    if (!state || !state->backbuffer || !state->fw_logo || state->background || state->bg_anim)
+        return 0;
+    UINTN lx, ly;
+    if (!gui_fw_logo_place(state, &lx, &ly)) return 0;
+    gui_draw_background(state);
+    gui_present(state);
+    return 1;
+}
