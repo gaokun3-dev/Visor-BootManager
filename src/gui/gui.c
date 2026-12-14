@@ -389,6 +389,9 @@ void gui_open_absolute_pointer(gui_state_t *state) {
         state->ap_last_x = st.CurrentX;
         state->ap_last_y = st.CurrentY;
         state->ap_last_buttons = st.ActiveButtons;
+        /* A finger already down is not a new press: only a touch after a
+         * lift counts as a click. */
+        state->absolute_down = (st.ActiveButtons & EFI_ABSP_TouchActive) != 0;
     }
 }
 
