@@ -108,6 +108,7 @@ boot_entry_t* gui_run(gui_state_t *state) {
      * the logo in the same place: fading it in from black would only add a
      * black flash.  After anything Visor drew itself, fade as before. */
     int  intro_fade = !(state->fw_logo && !state->background && !state->presented);
+    int  pointer_opened = 0;
     int  countdown_shown = 0;
 
     state->ss_last_input_ms = efi_get_tick();
@@ -229,8 +230,6 @@ boot_entry_t* gui_run(gui_state_t *state) {
             if (intro_fade && full_redraw && !state->editing) {
                 gui_fade_in_current(state);
                 intro_fade = 0;
-                /* only now, so the menu is up while the touch panel starts */
-                gui_open_absolute_pointer(state);
             } else if (full_redraw || state->editing) {
                 gui_present(state);
             } else {
@@ -247,6 +246,13 @@ boot_entry_t* gui_run(gui_state_t *state) {
                     gui_present_band(state, cursor_box_y(state), state->cursor_box_h);
             }
             if (state->editing) intro_fade = 0;
+            /* Only now, so the menu is up while the touch panel starts.  The
+             * first frame is not always faded in: over the firmware logo it
+             * replaces the firmware's screen directly. */
+            if (!pointer_opened) {
+                gui_open_absolute_pointer(state);
+                pointer_opened = 1;
+            }
             need_redraw = state->anim_active || state->page_anim || state->hp_anim;
             full_redraw = 0;
         }
@@ -255,16 +261,12 @@ boot_entry_t* gui_run(gui_state_t *state) {
             int menu_rd = 0;
             int help_was_open = state->help_open;
             int pr = poll_pointer(state, &menu_rd);
-            /* The gaokun3 panel answers every poll with the last report it
-             * holds (never EFI_NOT_READY), and poll_pointer takes the first
-             * one of the boot for a move: only a later change counts as
-             * someone at the menu. */
-            static int pointer_polled;
+            /* The panel's report at open is the baseline, so this is input
+             * that arrived while the menu was up. */
             if (pr || menu_rd) {
                 state->ss_last_input_ms = efi_get_tick();
-                if (pointer_polled) gaokun3_ec_wdt_stop();
+                gaokun3_ec_wdt_stop();
             }
-            pointer_polled = 1;
             if (help_was_open != state->help_open) need_redraw = full_redraw = 1;
             if (pr == 1) {
                 state->running = 0;
