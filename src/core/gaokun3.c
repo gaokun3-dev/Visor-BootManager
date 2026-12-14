@@ -22,7 +22,11 @@
 /* Calls mirrored from ButtonsDxe (BIOS 2.16, 5bd181db-...): PwrOn function at
  * 0x18 reads the power key with (0, 0) and RESIN (vol-down) with (0, 1);
  * PmicGpio function at 0x38 reads the vol-up GPIO with (1, 5, 0), any value
- * other than 1 meaning pressed. */
+ * other than 1 meaning pressed.  Checked on hardware with gk3probe on
+ * 2026-12-13: the volume reads work, and the power read is a live level, not
+ * a latch - 1 only while the key is held, 0 when an application starts even
+ * right after the power-on press - and holding power with vol-down for ~3 s
+ * neither resets nor powers the machine off. */
 static EFI_GUID pmic_pwron_guid = {0x9ba45b66, 0xefa4, 0x441c, {0xa3, 0xe4, 0xed, 0x22, 0x24, 0x78, 0x6b, 0xe2}};
 static EFI_GUID pmic_gpio_guid  = {0x4bc5c6d7, 0x4ca4, 0x8835, {0xd1, 0xbc, 0xd2, 0x9c, 0xc2, 0x02, 0x5d, 0x4a}};
 typedef EFI_STATUS (EFIAPI *pon_read_fn)(UINT32 pmic, UINT32 irq, BOOLEAN *on);

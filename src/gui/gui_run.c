@@ -229,6 +229,8 @@ boot_entry_t* gui_run(gui_state_t *state) {
             if (intro_fade && full_redraw && !state->editing) {
                 gui_fade_in_current(state);
                 intro_fade = 0;
+                /* only now, so the menu is up while the touch panel starts */
+                gui_open_absolute_pointer(state);
             } else if (full_redraw || state->editing) {
                 gui_present(state);
             } else {

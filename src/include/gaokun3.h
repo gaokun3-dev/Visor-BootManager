@@ -9,8 +9,9 @@
 int gaokun3_volume_only_held(void);
 
 /* Start the firmware touch controller and return the panel's own absolute
- * pointer, or NULL when this is not a gaokun3. Takes ~0.6 s - call it only
- * once a menu is actually going to be shown. */
+ * pointer, or NULL when this is not a gaokun3. Takes ~0.6 s, so the GUI
+ * calls it only once its first menu frame is on screen - never on a boot
+ * that shows no menu, splash or not. */
 EFI_ABSOLUTE_POINTER_PROTOCOL *gaokun3_touch_open(void);
 
 /* Stop the EC's boot watchdog.  The firmware arms it for 60 s on every boot

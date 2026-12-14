@@ -14,6 +14,7 @@
 #define LOADER_FEATURE_BOOT_COUNTING           (1ULL << 4)
 #define LOADER_FEATURE_XBOOTLDR                (1ULL << 5)
 #define LOADER_FEATURE_LOAD_DRIVER             (1ULL << 7)
+#define LOADER_FEATURE_DEVICETREE              (1ULL << 10)
 #define LOADER_FEATURE_MENU_DISABLED           (1ULL << 13)
 #define LOADER_FEATURE_TPM2_ACTIVE_PCR_BANKS   (1ULL << 18)
 

@@ -74,6 +74,30 @@ autoboot=0
 # autoboot_key=any opens it on any keypress.
 #autoboot_key=V
 
+# MateBook E Go (gaokun3) - this build also works with the tablet's own keys
+# and touch panel:
+#   * With autoboot=1, a volume key (up or down) held while Visor starts opens
+#     the menu, like the autoboot_key. The firmware only reports keys pressed
+#     after Visor runs, so Visor reads the key level without waiting, when it
+#     starts and again just before it boots: hold the key from power-on until
+#     the menu shows.
+#   * Power held together with the volume key is not that request: Visor boots
+#     as if nothing were held and leaves power + volume to the next stage
+#     (gk3boot's own menu). The power key counts only while it is held, not
+#     because it powered the machine on, and holding power + volume down for
+#     about 3 s neither resets nor powers off the machine (both checked on
+#     hardware on 2026-12-13).
+#   * In a menu, volume up / down move through it and a short press of the
+#     power key is Enter (not in the entry editor or other typed text). While
+#     Visor's menu is up the keys act on it - a volume press moves the
+#     selection, the power key boots it - so use power + volume on boots
+#     where Visor shows no menu.
+#   * Touch works once the menu is on screen; the panel takes about 0.6 s to
+#     start after that and is never started on a boot without a menu.
+#   * menu-disabled from the OS (see "Boot Loader Interface") turns the
+#     volume-key request off together with the autoboot_key.
+#   * selfheal and restore_fallback default to 0 - see "Boot self-heal".
+
 # One still splash frame, painted as soon as the GUI is up and kept on screen all the
 # way through the handover. It draws the same background, logo and title the menu
 # would (over the firmware's boot logo, see firmware_logo, that logo alone), so the
@@ -140,9 +164,13 @@ autoboot=0
 # (\EFI\BOOT\BOOTx64.EFI).  These options let Visor repair the damage
 # automatically at every startup.  Nothing is written when there is nothing
 # to fix, and removable media are always left untouched.
+# This MateBook E Go (gaokun3) build has both switches off by default: its
+# installer puts Visor at \EFI\BOOT\BOOTAA64.EFI and decides what the
+# firmware boots, so Visor leaves NVRAM and \EFI\BOOT alone - also when
+# boot.conf is missing or cannot be read.
 
-# Master switch. 0 = skip the entire self-heal pass.
-#selfheal=1
+# Master switch. 1 = run the self-heal pass at every startup.
+#selfheal=0
 
 # NVRAM Boot-entry policy.
 #   off    - never touch NVRAM variables.
@@ -161,8 +189,8 @@ autoboot=0
 
 # Re-copy the running Visor binary to the default fallback path at startup.
 # Windows feature updates and 24H2 may replace \EFI\BOOT\BOOTx64.EFI with
-# a copy of bootmgfw.efi; this restores it.
-#restore_fallback=1
+# a copy of bootmgfw.efi; this restores it. Only runs with selfheal=1.
+#restore_fallback=0
 
 # Global default kernel command line. Applied to any entry that does not set its
 # own cmdline/options - including auto-detected raw kernels (which otherwise have

@@ -338,18 +338,10 @@ EFI_STATUS gui_init(gui_state_t *state) {
     state->hit_n = 0;
     {
         EFI_GUID spg = EFI_SIMPLE_POINTER_PROTOCOL_GUID;
-        EFI_GUID apg = EFI_ABSOLUTE_POINTER_PROTOCOL_GUID;
         EFI_SIMPLE_POINTER_PROTOCOL *sp = NULL;
-        EFI_ABSOLUTE_POINTER_PROTOCOL *ap = NULL;
         if (!EFI_ERROR(BS->LocateProtocol(&spg, NULL, (void**)&sp)) && sp) {
             sp->Reset(sp, FALSE);
             state->spp = sp;
-            state->has_pointer = 1;
-        }
-        ap = gaokun3_touch_open();
-        if (ap || (!EFI_ERROR(BS->LocateProtocol(&apg, NULL, (void**)&ap)) && ap)) {
-            ap->Reset(ap, FALSE);
-            state->app = ap;
             state->has_pointer = 1;
         }
     }
@@ -379,6 +371,25 @@ EFI_STATUS gui_init(gui_state_t *state) {
     gui_fb_set_wc(state);
 
     return EFI_SUCCESS;
+}
+
+/* gui_run() opens the absolute pointer once its first frame is on screen:
+ * starting the gaokun3 touch controller takes ~0.6 s. */
+void gui_open_absolute_pointer(gui_state_t *state) {
+    EFI_GUID apg = EFI_ABSOLUTE_POINTER_PROTOCOL_GUID;
+    EFI_ABSOLUTE_POINTER_PROTOCOL *ap = gaokun3_touch_open();
+    if (ap || (!EFI_ERROR(BS->LocateProtocol(&apg, NULL, (void**)&ap)) && ap)) {
+        ap->Reset(ap, FALSE);
+        state->app = ap;
+        state->has_pointer = 1;
+        /* Whatever the pointer holds now predates the menu: take it as
+         * the baseline so only later reports count as input. */
+        EFI_ABSOLUTE_POINTER_STATE st = {0};
+        ap->GetState(ap, &st);
+        state->ap_last_x = st.CurrentX;
+        state->ap_last_y = st.CurrentY;
+        state->ap_last_buttons = st.ActiveButtons;
+    }
 }
 
 static int edid_checksum_ok(const UINT8 *data, UINTN size) {
