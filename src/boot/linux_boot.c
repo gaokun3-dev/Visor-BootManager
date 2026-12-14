@@ -321,6 +321,8 @@ EFI_STATUS visor_boot(boot_entry_t *entry, EFI_SYSTEM_TABLE *st) {
         linux_dtb_t dtb = { 0, 0, NULL, 0 };
 
         efi_log(L"boot: PE image (Windows/UKI/EFI-stub), LoadImage()");
+        if (efi_fs_drivers_deferred())
+            efi_start_deferred_images();
         EFI_DEVICE_PATH *kernel_dp = NULL;
 
         int dp_may_be_reread = !entry->has_sha256 && !entry->encrypted;
