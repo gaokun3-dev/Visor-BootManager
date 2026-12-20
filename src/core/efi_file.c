@@ -87,22 +87,24 @@ efi_file_t* efi_fopen_uuid(CHAR16 *path, CHAR16 *uuid) {
     if (find_file(file, path, uuid, &misses)) goto found;
 
     int start_pending = efi_fs_drivers_deferred();
-    if (g_deferred_lazy && (start_pending || fs_probe_in_progress())) {
+    if (g_deferred_lazy && (start_pending || fs_probe_pending())) {
         if (start_pending) {
             efi_start_deferred_images();
             if (find_file(file, path, uuid, &misses)) goto found;
         }
 
-        UINTN probed = 0;
-        while (efi_connect_next_block(uuid)) {
-            probed++;
-            if (!find_file(file, path, uuid, &misses)) continue;
-            CHAR16 m[96];
-            SPrint(m, sizeof(m),
-                   L"drivers: file found after probing %d block device(s)",
-                   (int)probed);
-            efi_log(m);
-            goto found;
+        if (fs_probe_pending()) {
+            UINTN probed = 0;
+            while (efi_connect_next_block(uuid)) {
+                probed++;
+                if (!find_file(file, path, uuid, &misses)) continue;
+                CHAR16 m[96];
+                SPrint(m, sizeof(m),
+                       L"drivers: file found after probing %d block device(s)",
+                       (int)probed);
+                efi_log(m);
+                goto found;
+            }
         }
     }
 

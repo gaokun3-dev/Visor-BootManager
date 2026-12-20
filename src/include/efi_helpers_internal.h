@@ -50,7 +50,7 @@ static inline int has_efi_suffix(CHAR16 *name) {
     }
     return c[0] == '.' && c[1] == 'e' && c[2] == 'f' && c[3] == 'i';
 }
-int fs_probe_in_progress(void);
+int fs_probe_pending(void);
 
 #ifndef SLOW_STEP_MIN_MS
 #define SLOW_STEP_MIN_MS 250

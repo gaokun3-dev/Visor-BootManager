@@ -2,10 +2,12 @@
 #include "efi_helpers_internal.h"
 
 #define MAX_DEFERRED_DRIVERS 8
+#define MAX_DRIVER_CANDIDATES 64
 static EFI_HANDLE g_deferred_drivers[MAX_DEFERRED_DRIVERS];
 static CHAR16     g_deferred_names[MAX_DEFERRED_DRIVERS][128];
 static int g_deferred_count;
 static int g_deferred_started;
+static int g_deferred_any_started;
 
 static int cmp_name_ci(const CHAR16 *a, const CHAR16 *b) {
     while (*a && *b) {
@@ -96,6 +98,8 @@ void efi_start_deferred_images(void) {
         }
         g_deferred_drivers[i] = NULL;
     }
+    if (started > 0)
+        g_deferred_any_started = 1;
     g_deferred_count = 0;
     g_deferred_started = 1;
 
@@ -142,8 +146,8 @@ int efi_fs_probe_exhausted(void) {
     return g_probe_ready && g_probe_i >= g_probe_n;
 }
 
-int fs_probe_in_progress(void) {
-    return g_probe_ready && g_probe_i < g_probe_n;
+int fs_probe_pending(void) {
+    return g_probe_ready ? (g_probe_i < g_probe_n) : g_deferred_any_started;
 }
 
 static void probe_block(EFI_HANDLE h) {
@@ -201,79 +205,119 @@ void efi_load_fs_drivers(void) {
 
     EFI_HANDLE boot_dev = boot_device_handle();
     int sb = efi_secure_boot_enabled();
-    CHAR16 names[MAX_DEFERRED_DRIVERS][128];
+    CHAR16 *names[MAX_DRIVER_CANDIDATES];
     int name_count = 0;
+    int extra_skipped = 0;
     CHAR16 name[128];
     int is_dir;
     while (efi_read_dirent(dir, name, 128, &is_dir)) {
         if (is_dir || !has_efi_suffix(name)) continue;
-        if (name_count < MAX_DEFERRED_DRIVERS) {
-            UINTN k = 0;
-            while (name[k] && k < 127) { names[name_count][k] = name[k]; k++; }
-            names[name_count][k] = L'\0';
-            name_count++;
+        if (name_count < MAX_DRIVER_CANDIDATES) {
+            CHAR16 *copy = efi_strdup(name);
+            if (!copy) {
+                efi_log(L"WARN: drivers: out of memory listing \\EFI\\visor\\drivers");
+                break;
+            }
+            names[name_count++] = copy;
+        } else {
+            extra_skipped++;
         }
     }
     dir->Close(dir);
 
+    if (extra_skipped > 0) {
+        CHAR16 m[112];
+        SPrint(m, sizeof(m),
+               L"WARN: drivers: %d extra .efi file(s) beyond %d ignored",
+               extra_skipped, MAX_DRIVER_CANDIDATES);
+        efi_log(m);
+    }
+
     /* Sort driver filenames alphabetically so startup order matches
      * systemd-boot (e.g. qebspilaa64.efi before slbounceaa64.efi). */
     for (int i = 1; i < name_count; i++) {
-        CHAR16 key[128];
-        UINTN k = 0;
-        while (names[i][k] && k < 127) { key[k] = names[i][k]; k++; }
-        key[k] = L'\0';
+        CHAR16 *key = names[i];
         int j = i - 1;
         while (j >= 0 && cmp_name_ci(names[j], key) > 0) {
-            k = 0;
-            while (names[j][k] && k < 127) { names[j + 1][k] = names[j][k]; k++; }
-            names[j + 1][k] = L'\0';
+            names[j + 1] = names[j];
             j--;
         }
-        k = 0;
-        while (key[k] && k < 127) { names[j + 1][k] = key[k]; k++; }
-        names[j + 1][k] = L'\0';
+        names[j + 1] = key;
     }
 
     for (int i = 0; i < name_count; i++) {
+        if (g_deferred_count >= MAX_DEFERRED_DRIVERS) {
+            CHAR16 m[192];
+            SPrint(m, sizeof(m),
+                   L"WARN: driver limit (%d) reached - skipping %s",
+                   MAX_DEFERRED_DRIVERS, names[i]);
+            efi_log(m);
+            continue;
+        }
+
         CHAR16 path[256];
         SPrint(path, sizeof(path), L"\\EFI\\visor\\drivers\\%s", names[i]);
 
         efi_file_buffer_t *buf = efi_load_file_from_root(root, path, NULL);
-        if (!buf) continue;
+        if (!buf) {
+            CHAR16 m[192];
+            SPrint(m, sizeof(m), L"WARN: driver %s could not be read - skipping", names[i]);
+            efi_log(m);
+            continue;
+        }
         if (buf->data && buf->size) {
             if (sb && efi_shim_verify(buf->data, buf->size) == 0) {
-                efi_log(L"WARN: driver rejected by SHIM_LOCK - skipping");
+                CHAR16 m[192];
+                SPrint(m, sizeof(m), L"WARN: driver %s rejected by SHIM_LOCK - skipping", names[i]);
+                efi_log(m);
             } else {
                 EFI_HANDLE drv = NULL;
                 EFI_DEVICE_PATH *drv_dp = boot_dev
-                    ? efi_file_device_path_on_handle(boot_dev, path) : NULL;
+                    ? efi_make_file_path(boot_dev, path) : NULL;
                 EFI_STATUS st = BS->LoadImage(FALSE, IH, drv_dp, buf->data, buf->size, &drv);
                 if (EFI_ERROR(st) && drv_dp &&
-                    st != EFI_SECURITY_VIOLATION && st != EFI_ACCESS_DENIED)
+                    st != EFI_SECURITY_VIOLATION && st != EFI_ACCESS_DENIED) {
+                    drv = NULL;
                     st = BS->LoadImage(FALSE, IH, drv_dp, NULL, 0, &drv);
+                }
                 if (EFI_ERROR(st) && drv_dp &&
-                    st != EFI_SECURITY_VIOLATION && st != EFI_ACCESS_DENIED)
+                    st != EFI_SECURITY_VIOLATION && st != EFI_ACCESS_DENIED) {
+                    CHAR16 m[256];
+                    SPrint(m, sizeof(m),
+                           L"WARN: driver %s LoadImage(devpath) failed (status=0x%lx) - retrying without path",
+                           names[i], (long)st);
+                    efi_log(m);
+                    drv = NULL;
                     st = BS->LoadImage(FALSE, IH, NULL, buf->data, buf->size, &drv);
+                }
                 efi_free_pool(drv_dp);
                 if (!EFI_ERROR(st) && drv) {
-                    if (g_deferred_count < MAX_DEFERRED_DRIVERS) {
-                        UINTN k = 0;
-                        while (names[i][k] && k < 127) {
-                            g_deferred_names[g_deferred_count][k] = names[i][k];
-                            k++;
-                        }
-                        g_deferred_names[g_deferred_count][k] = L'\0';
-                        g_deferred_drivers[g_deferred_count++] = drv;
-                    } else {
-                        BS->UnloadImage(drv);
+                    UINTN k = 0;
+                    while (names[i][k] && k < 127) {
+                        g_deferred_names[g_deferred_count][k] = names[i][k];
+                        k++;
                     }
+                    g_deferred_names[g_deferred_count][k] = L'\0';
+                    g_deferred_drivers[g_deferred_count++] = drv;
+                } else {
+                    if (st == EFI_SECURITY_VIOLATION && drv)
+                        BS->UnloadImage(drv);
+                    if (!EFI_ERROR(st) && !drv)
+                        st = EFI_LOAD_ERROR;
+                    CHAR16 m[256];
+                    SPrint(m, sizeof(m),
+                           L"WARN: driver %s failed LoadImage (status=0x%lx)",
+                           names[i], (long)st);
+                    efi_log(m);
                 }
             }
-            efi_free_pool(buf->data);
         }
+        if (buf->data)
+            efi_free_pool(buf->data);
         efi_free_pool(buf);
     }
+    for (int i = 0; i < name_count; i++)
+        efi_free_pool(names[i]);
     root->Close(root);
 
     if (g_deferred_count == 0) { efi_log(L"drivers: none loaded"); return; }
